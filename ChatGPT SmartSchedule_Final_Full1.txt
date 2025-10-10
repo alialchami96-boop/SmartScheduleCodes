@@ -1,0 +1,1616 @@
+=== file: settings.gradle ===
+
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "SmartSchedule"
+include ':app'
+
+=== file: build.gradle ===
+
+plugins {
+    id 'com.android.application' version '8.2.0' apply false
+    id 'org.jetbrains.kotlin.android' version '1.9.10' apply false
+    id 'com.google.dagger.hilt.android' version '2.48' apply false
+}
+
+=== file: gradle.properties ===
+
+org.gradle.jvmargs=-Xmx4g
+kotlin.code.style=official
+
+=== file: README.md ===
+
+SmartSchedule - Unified Advanced Final
+This TXT contains a full advanced Kotlin Android project (SmartSchedule) - unified, corrected and finalized.
+Copy files into proper project structure (app/src/main/java/... and app/src/main/res etc) and open in Android Studio.
+The project uses: Kotlin, Jetpack Compose, Room, Hilt, Coroutines.
+
+=== file: app/build.gradle ===
+
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'kotlin-kapt'
+    id 'com.google.dagger.hilt.android'
+}
+
+android {
+    namespace 'com.smartschedule'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.smartschedule"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    kotlinOptions { jvmTarget = '1.8' }
+    buildFeatures { compose true }
+    composeOptions { kotlinCompilerExtensionVersion '1.5.4' }
+    packagingOptions { resources { excludes += '/META-INF/{AL2.0,LGPL2.1}' } }
+}
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.12.0'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.7.0'
+    implementation 'androidx.activity:activity-compose:1.8.2'
+
+    implementation platform('androidx.compose:compose-bom:2023.10.01')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.navigation:navigation-compose:2.7.5'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0'
+
+    implementation 'androidx.room:room-runtime:2.6.0'
+    implementation 'androidx.room:room-ktx:2.6.0'
+    kapt 'androidx.room:room-compiler:2.6.0'
+
+    implementation 'com.google.dagger:hilt-android:2.48'
+    implementation 'androidx.hilt:hilt-navigation-compose:1.1.0'
+    kapt 'com.google.dagger:hilt-compiler:2.48'
+
+    implementation 'com.google.code.gson:gson:2.10.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+    implementation 'com.github.PhilJay:MPAndroidChart:v3.1.0'
+
+    testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
+    androidTestImplementation platform('androidx.compose:compose-bom:2023.10.01')
+    androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
+    debugImplementation 'androidx.compose.ui:ui-tooling'
+    debugImplementation 'androidx.compose.ui:ui-test-manifest'
+}
+
+=== file: app/src/main/AndroidManifest.xml ===
+
+<?xml version="1.0" encoding="utf-8"?>
+<manifest package="com.smartschedule" xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:name=".SmartScheduleApp"
+        android:allowBackup="true"
+        android:label="SmartSchedule"
+        android:icon="@mipmap/ic_launcher">
+        <activity android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+
+=== file: app/src/main/java/com/smartschedule/SmartScheduleApp.kt ===
+
+package com.smartschedule
+
+import android.app.Application
+import dagger.hilt.android.HiltAndroidApp
+
+@HiltAndroidApp
+class SmartScheduleApp : Application()
+
+=== file: app/src/main/java/com/smartschedule/MainActivity.kt ===
+
+package com.smartschedule
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import com.smartschedule.presentation.navigation.AppNavigation
+import dagger.hilt.android.AndroidEntryPoint
+
+@AndroidEntryPoint
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            Surface(color = MaterialTheme.colorScheme.background) {
+                AppNavigation()
+            }
+        }
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/data/di/AppModule.kt ===
+
+package com.smartschedule.data.di
+
+import android.content.Context
+import androidx.room.Room
+import com.smartschedule.data.database.AppDatabase
+import com.smartschedule.data.repository.TimetableRepositoryImpl
+import com.smartschedule.domain.repository.TimetableRepository
+import com.smartschedule.utils.algorithms.GeneticAlgorithmEngine
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object AppModule {
+
+    @Provides
+    @Singleton
+    fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase {
+        return Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.DATABASE_NAME)
+            .fallbackToDestructiveMigration().build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideTimetableRepository(db: AppDatabase): TimetableRepository {
+        return TimetableRepositoryImpl(db)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGeneticEngine(): GeneticAlgorithmEngine = GeneticAlgorithmEngine()
+}
+
+=== file: app/src/main/java/com/smartschedule/data/database/Converters.kt ===
+
+package com.smartschedule.data.database
+
+import androidx.room.TypeConverter
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import com.smartschedule.data.database.entities.TimeSlot
+
+class Converters {
+    private val gson = Gson()
+
+    @TypeConverter fun fromStringList(value: List<String>?): String = gson.toJson(value ?: emptyList<String>())
+    @TypeConverter fun toStringList(value: String?): List<String> {
+        if (value.isNullOrBlank()) return emptyList()
+        return try { gson.fromJson(value, object : TypeToken<List<String>>() {}.type) } catch (e: Exception) { emptyList() }
+    }
+
+    @TypeConverter fun fromTimeSlotList(list: List<TimeSlot>?): String = gson.toJson(list ?: emptyList<TimeSlot>())
+    @TypeConverter fun toTimeSlotList(value: String?): List<TimeSlot> {
+        if (value.isNullOrBlank()) return emptyList()
+        return try { gson.fromJson(value, object : TypeToken<List<TimeSlot>>() {}.type) } catch (e: Exception) { emptyList() }
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/data/database/entities/Subject.kt ===
+
+package com.smartschedule.data.database.entities
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import java.util.UUID
+
+@Entity(tableName = "subjects")
+data class Subject(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val shortName: String,
+    val color: String = "#2196F3",
+    val credits: Int = 1,
+    val department: String = "",
+    val isActive: Boolean = true,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+=== file: app/src/main/java/com/smartschedule/data/database/entities/Teacher.kt ===
+
+package com.smartschedule.data.database.entities
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import java.util.UUID
+
+@Entity(tableName = "teachers")
+data class Teacher(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val firstName: String,
+    val lastName: String,
+    val email: String = "",
+    val phone: String = "",
+    val maxHoursPerWeek: Int = 20,
+    val availableTimeSlots: List<TimeSlot> = emptyList(),
+    val subjects: List<String> = emptyList(),
+    val isActive: Boolean = true,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+=== file: app/src/main/java/com/smartschedule/data/database/entities/SchoolClass.kt ===
+
+package com.smartschedule.data.database.entities
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import java.util.UUID
+
+@Entity(tableName = "classes")
+data class SchoolClass(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val grade: Int = 1,
+    val section: String = "",
+    val studentsCount: Int = 0,
+    val academicYear: String = "",
+    val isActive: Boolean = true,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+=== file: app/src/main/java/com/smartschedule/data/database/entities/Room.kt ===
+
+package com.smartschedule.data.database.entities
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import java.util.UUID
+
+enum class RoomType { CLASSROOM, LAB, AUDITORIUM, GYM, LIBRARY }
+
+@Entity(tableName = "rooms")
+data class Room(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val capacity: Int = 30,
+    val roomType: RoomType = RoomType.CLASSROOM,
+    val equipment: List<String> = emptyList(),
+    val building: String = "",
+    val floor: Int = 0,
+    val isAvailable: Boolean = true,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+=== file: app/src/main/java/com/smartschedule/data/database/entities/TimeSlot.kt ===
+
+package com.smartschedule.data.database.entities
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import java.util.UUID
+
+@Entity(tableName = "time_slots")
+data class TimeSlot(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val startTime: String,
+    val endTime: String,
+    val period: Int,
+    val isBreak: Boolean = false
+)
+
+=== file: app/src/main/java/com/smartschedule/data/database/entities/TeacherSubjectCrossRef.kt ===
+
+package com.smartschedule.data.database.entities
+
+import androidx.room.Entity
+
+@Entity(tableName = "teacher_subject_cross_ref", primaryKeys = ["teacherId", "subjectId"])
+data class TeacherSubjectCrossRef(val teacherId: String, val subjectId: String)
+
+=== file: app/src/main/java/com/smartschedule/data/database/entities/SubjectWithTeachers.kt ===
+
+package com.smartschedule.data.database.entities
+
+import androidx.room.Embedded
+import androidx.room.Junction
+import androidx.room.Relation
+
+data class SubjectWithTeachers(
+    @Embedded val subject: Subject,
+    @Relation(parentColumn = "id", entityColumn = "id", associateBy = Junction(TeacherSubjectCrossRef::class, parentColumn = "subjectId", entityColumn = "teacherId"))
+    val teachers: List<Teacher>
+)
+
+=== file: app/src/main/java/com/smartschedule/data/database/entities/LessonEntity.kt ===
+
+package com.smartschedule.data.database.entities
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import java.util.UUID
+
+enum class WeekType { EVERY_WEEK, WEEK_A, WEEK_B }
+
+@Entity(
+    tableName = "lessons",
+    foreignKeys = [
+        ForeignKey(entity = Subject::class, parentColumns = ["id"], childColumns = ["subjectId"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(entity = Teacher::class, parentColumns = ["id"], childColumns = ["teacherId"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(entity = SchoolClass::class, parentColumns = ["id"], childColumns = ["classId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = Room::class, parentColumns = ["id"], childColumns = ["roomId"], onDelete = ForeignKey.SET_NULL)
+    ],
+    indices = [Index("subjectId"), Index("teacherId"), Index("classId"), Index("roomId")]
+)
+data class LessonEntity(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val subjectId: String? = null,
+    val teacherId: String? = null,
+    val classId: String,
+    val roomId: String? = null,
+    var dayOfWeek: Int = 1,
+    var period: Int = 1,
+    val duration: Int = 45,
+    val weekType: WeekType = WeekType.EVERY_WEEK,
+    val startDate: Long? = null,
+    val endDate: Long? = null,
+    val isActive: Boolean = true
+) {
+    fun copy(): LessonEntity = LessonEntity(id, subjectId, teacherId, classId, roomId, dayOfWeek, period, duration, weekType, startDate, endDate, isActive)
+}
+
+=== file: app/src/main/java/com/smartschedule/data/database/dao/SubjectDao.kt ===
+
+package com.smartschedule.data.database.dao
+
+import androidx.room.*
+import com.smartschedule.data.database.entities.*
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface SubjectDao {
+    @Query("SELECT * FROM subjects WHERE isActive = 1")
+    fun getAllActiveSubjects(): Flow<List<Subject>>
+
+    @Transaction
+    @Query("SELECT * FROM subjects WHERE isActive = 1")
+    fun getSubjectsWithTeachers(): Flow<List<SubjectWithTeachers>>
+
+    @Query("SELECT * FROM subjects WHERE id = :subjectId")
+    suspend fun getSubjectById(subjectId: String): Subject?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSubject(subject: Subject)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSubjects(subjects: List<Subject>)
+
+    @Update
+    suspend fun updateSubject(subject: Subject)
+
+    @Delete
+    suspend fun deleteSubject(subject: Subject)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTeacherSubjectCrossRef(crossRef: TeacherSubjectCrossRef)
+
+    @Delete
+    suspend fun deleteTeacherSubjectCrossRef(crossRef: TeacherSubjectCrossRef)
+
+    @Query("DELETE FROM teacher_subject_cross_ref WHERE subjectId = :subjectId")
+    suspend fun deleteAllTeacherSubjectRefsForSubject(subjectId: String)
+}
+
+=== file: app/src/main/java/com/smartschedule/data/database/dao/TeacherDao.kt ===
+
+package com.smartschedule.data.database.dao
+
+import androidx.room.*
+import com.smartschedule.data.database.entities.Teacher
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface TeacherDao {
+    @Query("SELECT * FROM teachers WHERE isActive = 1")
+    fun getAllActiveTeachers(): Flow<List<Teacher>>
+
+    @Query("SELECT * FROM teachers WHERE id = :teacherId")
+    suspend fun getTeacherById(teacherId: String): Teacher?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTeacher(teacher: Teacher)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTeachers(teachers: List<Teacher>)
+
+    @Update
+    suspend fun updateTeacher(teacher: Teacher)
+
+    @Delete
+    suspend fun deleteTeacher(teacher: Teacher)
+
+    @Query("UPDATE teachers SET isActive = 0 WHERE id = :teacherId")
+    suspend fun deactivateTeacher(teacherId: String)
+}
+
+=== file: app/src/main/java/com/smartschedule/data/database/dao/ClassDao.kt ===
+
+package com.smartschedule.data.database.dao
+
+import androidx.room.*
+import com.smartschedule.data.database.entities.SchoolClass
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface ClassDao {
+    @Query("SELECT * FROM classes WHERE isActive = 1")
+    fun getAllActiveClasses(): Flow<List<SchoolClass>>
+
+    @Query("SELECT * FROM classes WHERE id = :classId")
+    suspend fun getClassById(classId: String): SchoolClass?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertClass(schoolClass: SchoolClass)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertClasses(classes: List<SchoolClass>)
+
+    @Update
+    suspend fun updateClass(schoolClass: SchoolClass)
+
+    @Delete
+    suspend fun deleteClass(schoolClass: SchoolClass)
+
+    @Query("UPDATE classes SET isActive = 0 WHERE id = :classId")
+    suspend fun deactivateClass(classId: String)
+}
+
+=== file: app/src/main/java/com/smartschedule/data/database/dao/RoomDao.kt ===
+
+package com.smartschedule.data.database.dao
+
+import androidx.room.*
+import com.smartschedule.data.database.entities.Room
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface RoomDao {
+    @Query("SELECT * FROM rooms WHERE isAvailable = 1")
+    fun getAllAvailableRooms(): Flow<List<Room>>
+
+    @Query("SELECT * FROM rooms WHERE id = :roomId")
+    suspend fun getRoomById(roomId: String): Room?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRoom(room: Room)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRooms(rooms: List<Room>)
+
+    @Update
+    suspend fun updateRoom(room: Room)
+
+    @Delete
+    suspend fun deleteRoom(room: Room)
+}
+
+=== file: app/src/main/java/com/smartschedule/data/database/dao/LessonDao.kt ===
+
+package com.smartschedule.data.database.dao
+
+import androidx.room.*
+import com.smartschedule.data.database.entities.LessonEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface LessonDao {
+    @Query("SELECT * FROM lessons WHERE isActive = 1")
+    fun getAllLessons(): Flow<List<LessonEntity>>
+
+    @Query("SELECT * FROM lessons WHERE isActive = 1")
+    suspend fun getAllLessonsSync(): List<LessonEntity>
+
+    @Query("SELECT * FROM lessons WHERE classId = :classId AND isActive = 1")
+    fun getLessonsForClass(classId: String): Flow<List<LessonEntity>>
+
+    @Query("SELECT * FROM lessons WHERE teacherId = :teacherId AND dayOfWeek = :day AND isActive = 1")
+    fun getTeacherLessonsForDay(teacherId: String, day: Int): Flow<List<LessonEntity>>
+
+    @Query("SELECT * FROM lessons WHERE roomId = :roomId AND dayOfWeek = :day AND period = :period AND isActive = 1")
+    suspend fun getRoomConflicts(roomId: String, day: Int, period: Int): List<LessonEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLesson(lesson: LessonEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLessons(lessons: List<LessonEntity>)
+
+    @Update
+    suspend fun updateLesson(lesson: LessonEntity)
+
+    @Delete
+    suspend fun deleteLesson(lesson: LessonEntity)
+
+    @Query("DELETE FROM lessons")
+    suspend fun deleteAllLessons()
+
+    @Query("UPDATE lessons SET isActive = 0 WHERE id = :lessonId")
+    suspend fun deactivateLesson(lessonId: String)
+}
+
+=== file: app/src/main/java/com/smartschedule/data/database/dao/TimeSlotDao.kt ===
+
+package com.smartschedule.data.database.dao
+
+import androidx.room.*
+import com.smartschedule.data.database.entities.TimeSlot
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface TimeSlotDao {
+    @Query("SELECT * FROM time_slots ORDER BY period ASC")
+    fun getAllTimeSlots(): Flow<List<TimeSlot>>
+
+    @Query("SELECT * FROM time_slots WHERE id = :timeSlotId")
+    suspend fun getTimeSlotById(timeSlotId: String): TimeSlot?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTimeSlot(timeSlot: TimeSlot)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTimeSlots(timeSlots: List<TimeSlot>)
+
+    @Update
+    suspend fun updateTimeSlot(timeSlot: TimeSlot)
+
+    @Delete
+    suspend fun deleteTimeSlot(timeSlot: TimeSlot)
+}
+
+=== file: app/src/main/java/com/smartschedule/domain/models/Lesson.kt ===
+
+package com.smartschedule.domain.models
+
+data class Lesson(
+    val id: String,
+    val subjectId: String?,
+    val teacherId: String?,
+    val classId: String,
+    val roomId: String?,
+    var dayOfWeek: Int,
+    var period: Int,
+    val duration: Int,
+    val weekType: String,
+    val startDate: Long?,
+    val endDate: Long?
+) {
+    fun copy(): Lesson = Lesson(id, subjectId, teacherId, classId, roomId, dayOfWeek, period, duration, weekType, startDate, endDate)
+}
+
+=== file: app/src/main/java/com/smartschedule/domain/models/Timetable.kt ===
+
+package com.smartschedule.domain.models
+
+data class Timetable(
+    val id: String,
+    val lessons: MutableList<Lesson>,
+    var fitnessScore: Double = 0.0,
+    var conflictCount: Int = 0,
+    val createdAt: Long = System.currentTimeMillis()
+) {
+    fun copy(): Timetable = Timetable(id, lessons.map { it.copy() }.toMutableList(), fitnessScore, conflictCount, createdAt)
+}
+
+=== file: app/src/main/java/com/smartschedule/domain/models/SubjectDomain.kt ===
+
+package com.smartschedule.domain.models
+
+data class SubjectDomain(val id: String, val name: String, val shortName: String, val color: String, val credits: Int, val department: String, val isActive: Boolean)
+
+=== file: app/src/main/java/com/smartschedule/domain/models/Enums.kt ===
+
+package com.smartschedule.domain.models
+
+enum class DayOfWeek(val value: Int) { MON(1), TUE(2), WED(3), THU(4), FRI(5), SAT(6) }
+enum class RoomType { CLASSROOM, LAB, AUDITORIUM, GYM, LIBRARY }
+
+=== file: app/src/main/java/com/smartschedule/data/repository/mappers/LessonMapper.kt ===
+
+package com.smartschedule.data.repository.mappers
+
+import com.smartschedule.data.database.entities.LessonEntity
+import com.smartschedule.domain.models.Lesson
+
+object LessonMapper {
+    fun toDomain(e: LessonEntity): Lesson = Lesson(
+        id = e.id,
+        subjectId = e.subjectId,
+        teacherId = e.teacherId,
+        classId = e.classId,
+        roomId = e.roomId,
+        dayOfWeek = e.dayOfWeek,
+        period = e.period,
+        duration = e.duration,
+        weekType = e.weekType.name,
+        startDate = e.startDate,
+        endDate = e.endDate
+    )
+
+    fun toEntity(d: Lesson): LessonEntity = LessonEntity(
+        id = d.id,
+        subjectId = d.subjectId,
+        teacherId = d.teacherId,
+        classId = d.classId,
+        roomId = d.roomId,
+        dayOfWeek = d.dayOfWeek,
+        period = d.period,
+        duration = d.duration,
+        weekType = com.smartschedule.data.database.entities.WeekType.valueOf(d.weekType),
+        startDate = d.startDate,
+        endDate = d.endDate
+    )
+}
+
+=== file: app/src/main/java/com/smartschedule/data/repository/mappers/SubjectMapper.kt ===
+
+package com.smartschedule.data.repository.mappers
+
+import com.smartschedule.data.database.entities.Subject
+import com.smartschedule.domain.models.SubjectDomain
+
+object SubjectMapper {
+    fun toDomain(e: Subject): SubjectDomain = SubjectDomain(e.id, e.name, e.shortName, e.color, e.credits, e.department, e.isActive)
+    fun toEntity(d: SubjectDomain): Subject = Subject(id = d.id, name = d.name, shortName = d.shortName, color = d.color, credits = d.credits, department = d.department, isActive = d.isActive)
+}
+
+=== file: app/src/main/java/com/smartschedule/domain/repository/TimetableRepository.kt ===
+
+package com.smartschedule.domain.repository
+
+import com.smartschedule.data.database.entities.*
+import com.smartschedule.domain.models.Timetable
+import kotlinx.coroutines.flow.Flow
+
+interface TimetableRepository {
+    fun getAllSubjects(): Flow<List<Subject>>
+    fun getAllTeachers(): Flow<List<Teacher>>
+    fun getAllClasses(): Flow<List<SchoolClass>>
+    fun getAllRooms(): Flow<List<Room>>
+    fun getSubjectsWithTeachers(): Flow<List<com.smartschedule.data.database.entities.SubjectWithTeachers>>
+
+    suspend fun insertSubject(subject: Subject)
+    suspend fun insertTeacher(teacher: Teacher)
+    suspend fun insertClass(schoolClass: SchoolClass)
+    suspend fun insertRoom(room: Room)
+
+    suspend fun updateSubject(subject: Subject)
+    suspend fun updateTeacher(teacher: Teacher)
+    suspend fun updateClass(schoolClass: SchoolClass)
+
+    suspend fun deleteSubject(subject: Subject)
+    suspend fun deleteTeacher(teacher: Teacher)
+    suspend fun deleteClass(schoolClass: SchoolClass)
+
+    suspend fun assignTeacherToSubject(teacherId: String, subjectId: String)
+    suspend fun removeTeacherFromSubject(teacherId: String, subjectId: String)
+
+    suspend fun saveTimetable(timetable: Timetable)
+    suspend fun getCurrentTimetable(): Timetable?
+    fun getAllLessons(): Flow<List<com.smartschedule.data.database.entities.LessonEntity>>
+}
+
+=== file: app/src/main/java/com/smartschedule/data/repository/TimetableRepositoryImpl.kt ===
+
+package com.smartschedule.data.repository
+
+import com.smartschedule.data.database.AppDatabase
+import com.smartschedule.data.database.entities.*
+import com.smartschedule.domain.repository.TimetableRepository
+import com.smartschedule.domain.models.Timetable
+import com.smartschedule.data.repository.mappers.LessonMapper
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+
+class TimetableRepositoryImpl @Inject constructor(private val db: AppDatabase) : TimetableRepository {
+
+    override fun getAllSubjects(): Flow<List<Subject>> = db.subjectDao().getAllActiveSubjects()
+    override fun getAllTeachers(): Flow<List<Teacher>> = db.teacherDao().getAllActiveTeachers()
+    override fun getAllClasses(): Flow<List<SchoolClass>> = db.classDao().getAllActiveClasses()
+    override fun getAllRooms(): Flow<List<Room>> = db.roomDao().getAllAvailableRooms()
+    override fun getSubjectsWithTeachers(): Flow<List<SubjectWithTeachers>> = db.subjectDao().getSubjectsWithTeachers()
+
+    override suspend fun insertSubject(subject: Subject) = db.subjectDao().insertSubject(subject)
+    override suspend fun insertTeacher(teacher: Teacher) = db.teacherDao().insertTeacher(teacher)
+    override suspend fun insertClass(schoolClass: SchoolClass) = db.classDao().insertClass(schoolClass)
+    override suspend fun insertRoom(room: Room) = db.roomDao().insertRoom(room)
+
+    override suspend fun updateSubject(subject: Subject) = db.subjectDao().updateSubject(subject)
+    override suspend fun updateTeacher(teacher: Teacher) = db.teacherDao().updateTeacher(teacher)
+    override suspend fun updateClass(schoolClass: SchoolClass) = db.classDao().updateClass(schoolClass)
+
+    override suspend fun deleteSubject(subject: Subject) = db.subjectDao().deleteSubject(subject)
+    override suspend fun deleteTeacher(teacher: Teacher) = db.teacherDao().deleteTeacher(teacher)
+    override suspend fun deleteClass(schoolClass: SchoolClass) = db.classDao().deleteClass(schoolClass)
+
+    override suspend fun assignTeacherToSubject(teacherId: String, subjectId: String) {
+        db.subjectDao().insertTeacherSubjectCrossRef(TeacherSubjectCrossRef(teacherId = teacherId, subjectId = subjectId))
+    }
+    override suspend fun removeTeacherFromSubject(teacherId: String, subjectId: String) {
+        db.subjectDao().deleteTeacherSubjectCrossRef(TeacherSubjectCrossRef(teacherId = teacherId, subjectId = subjectId))
+    }
+
+    override suspend fun saveTimetable(timetable: Timetable) {
+        db.lessonDao().deleteAllLessons()
+        val entities = timetable.lessons.map { LessonMapper.toEntity(it) }
+        db.lessonDao().insertLessons(entities)
+    }
+
+    override suspend fun getCurrentTimetable(): Timetable? {
+        val lessons = db.lessonDao().getAllLessonsSync()
+        if (lessons.isEmpty()) return null
+        val domainLessons = lessons.map { LessonMapper.toDomain(it) }.toMutableList()
+        return Timetable(id = "current", lessons = domainLessons, fitnessScore = 1.0, conflictCount = 0)
+    }
+
+    override fun getAllLessons(): Flow<List<LessonEntity>> = db.lessonDao().getAllLessons()
+}
+
+=== file: app/src/main/java/com/smartschedule/domain/usecase/GenerateTimetableUseCase.kt ===
+
+package com.smartschedule.domain.usecase
+
+import com.smartschedule.domain.repository.TimetableRepository
+import com.smartschedule.utils.algorithms.GeneticAlgorithmEngine
+import com.smartschedule.domain.models.Timetable
+import kotlinx.coroutines.flow.first
+import javax.inject.Inject
+
+class GenerateTimetableUseCase @Inject constructor(private val repository: TimetableRepository, private val engine: GeneticAlgorithmEngine) {
+    suspend fun execute(): Result<Timetable> {
+        return try {
+            val subjects = repository.getAllSubjects().first()
+            val teachers = repository.getAllTeachers().first()
+            val classes = repository.getAllClasses().first()
+            val rooms = repository.getAllRooms().first()
+
+            if (subjects.isEmpty() || teachers.isEmpty() || classes.isEmpty()) return Result.failure(Exception("Missing required data"))
+
+            val result = engine.generate(subjects, teachers, classes, rooms)
+            if (result != null) Result.success(result) else Result.failure(Exception("Generation failed"))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/domain/usecase/ExportTimetableUseCase.kt ===
+
+package com.smartschedule.domain.usecase
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.pdf.PdfDocument
+import com.smartschedule.domain.models.Timetable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+import javax.inject.Inject
+
+class ExportTimetableUseCase @Inject constructor() {
+
+    suspend fun exportToPdf(context: Context, timetable: Timetable, className: String): File? = withContext(Dispatchers.IO) {
+        try {
+            val pageWidth = 595
+            val pageHeight = 842
+            val pdf = PdfDocument()
+            val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create()
+            val page = pdf.startPage(pageInfo)
+            val canvas: Canvas = page.canvas
+            val paint = Paint().apply { textSize = 12f; isAntiAlias = true }
+
+            // Header
+            paint.textSize = 18f; paint.isFakeBoldText = true
+            canvas.drawText("Class Schedule - $className", 40f, 40f, paint)
+            paint.textSize = 10f; paint.isFakeBoldText = false
+
+            // Simple tabular layout
+            val startX = 40f
+            var startY = 80f
+            val cellHeight = 18f
+
+            val days = listOf("Mon","Tue","Wed","Thu","Fri","Sat")
+            canvas.drawText("Period", startX, startY, paint)
+            days.forEachIndexed { idx, d -> canvas.drawText(d, startX + (idx + 1) * 70f, startY, paint) }
+            startY += cellHeight
+
+            val periods = (1..8)
+            periods.forEach { p ->
+                canvas.drawText("$p", startX, startY, paint)
+                days.forEachIndexed { dayIdx, _ ->
+                    val lesson = timetable.lessons.find { it.dayOfWeek == dayIdx+1 && it.period == p }
+                    if (lesson != null) {
+                        val text = "${lesson.subjectId?.take(6) ?: ""} ${lesson.teacherId?.take(6) ?: ""}"
+                        canvas.drawText(text, startX + (dayIdx + 1) * 70f, startY, paint)
+                    }
+                }
+                startY += cellHeight
+                if (startY > pageHeight - 60) { /* no pagination implemented here for brevity */ }
+            }
+
+            pdf.finishPage(page)
+            val outDir = context.cacheDir
+            val file = File(outDir, "timetable_${className}_${System.currentTimeMillis()}.pdf")
+            FileOutputStream(file).use { pdf.writeTo(it) }
+            pdf.close()
+            return@withContext file
+        } catch (e: Exception) {
+            e.printStackTrace()
+            return@withContext null
+        }
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/utils/algorithms/GeneticAlgorithmEngine.kt ===
+
+package com.smartschedule.utils.algorithms
+
+import com.smartschedule.data.database.entities.*
+import com.smartschedule.domain.models.Timetable as DomainTimetable
+import com.smartschedule.data.repository.mappers.LessonMapper
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.*
+import java.util.*
+import kotlin.math.max
+import kotlin.random.Random
+
+data class GenerationProgress(
+    val currentGeneration: Int = 0,
+    val maxGenerations: Int = 0,
+    val bestFitness: Double = 0.0,
+    val currentStep: String = "",
+    val isCompleted: Boolean = false
+)
+
+class GeneticAlgorithmEngine {
+
+    private val POPULATION_SIZE = 100
+    private val MAX_GENERATIONS = 1000
+    private var MUTATION_RATE = 0.04
+    private val TOURNAMENT_SIZE = 5
+    private val ELITISM_RATE = 0.08
+    private val PERIODS_PER_DAY = 8
+    private val DAYS_PER_WEEK = 6
+
+    private val _progress = MutableStateFlow(GenerationProgress())
+    val progress: StateFlow<GenerationProgress> = _progress.asStateFlow()
+
+    private val cancelMutex = Mutex()
+    private var cancelled = false
+
+    suspend fun cancel() = cancelMutex.withLock { cancelled = true }
+
+    private suspend fun isCancelled(): Boolean = cancelMutex.withLock { cancelled }
+
+    suspend fun generate(subjects: List<Subject>, teachers: List<Teacher>, classes: List<SchoolClass>, rooms: List<Room>): DomainTimetable? = withContext(Dispatchers.Default) {
+        _progress.value = GenerationProgress(currentGeneration = 0, maxGenerations = MAX_GENERATIONS, currentStep = "Preparing data")
+        if (subjects.isEmpty() || teachers.isEmpty() || classes.isEmpty() || rooms.isEmpty()) {
+            _progress.value = _progress.value.copy(isCompleted = true, currentStep = "Missing data")
+            return@withContext null
+        }
+
+        var population = createInitialPopulation(subjects, teachers, classes, rooms)
+        var best: DomainTimetable? = null
+        var bestFitnessEver = Double.MIN_VALUE
+        var stagnationCounter = 0
+
+        for (generation in 1..MAX_GENERATIONS) {
+            if (isCancelled()) {
+                _progress.value = _progress.value.copy(isCompleted = true, currentStep = "Cancelled")
+                return@withContext best
+            }
+
+            _progress.value = _progress.value.copy(currentGeneration = generation, currentStep = "Evaluating generation $generation")
+
+            // evaluate fitness in parallel
+            val evaluated = population.map { timetable -> async { timetable.apply { fitnessScore = calculateFitnessFromDomain(this, subjects, teachers, classes, rooms); this } } }.awaitAll()
+
+            val currentBest = evaluated.maxByOrNull { it.fitnessScore }
+            if (currentBest != null && currentBest.fitnessScore > bestFitnessEver + 1e-9) {
+                best = currentBest.copy()
+                bestFitnessEver = currentBest.fitnessScore
+                stagnationCounter = 0
+            } else stagnationCounter++
+
+            _progress.value = _progress.value.copy(bestFitness = bestFitnessEver)
+
+            if (bestFitnessEver >= 0.985) {
+                _progress.value = _progress.value.copy(isCompleted = true, currentStep = "High quality solution found")
+                return@withContext best
+            }
+
+            // adapt mutation rate if stagnation
+            if (stagnationCounter > 40) MUTATION_RATE = (MUTATION_RATE + 0.015).coerceAtMost(0.25)
+
+            population = createNextGenerationFromDomain(evaluated, subjects, teachers, classes, rooms)
+        }
+
+        _progress.value = _progress.value.copy(isCompleted = true, currentStep = "Finished")
+        return@withContext population.maxByOrNull { it.fitnessScore }?.copy()
+    }
+
+    private fun createInitialPopulation(subjects: List<Subject>, teachers: List<Teacher>, classes: List<SchoolClass>, rooms: List<Room>): MutableList<DomainTimetable> {
+        val pop = mutableListOf<DomainTimetable>()
+        repeat(POPULATION_SIZE) { pop.add(createRandomTimetableDomain(subjects, teachers, classes, rooms)) }
+        return pop
+    }
+
+    private fun createRandomTimetableDomain(subjects: List<Subject>, teachers: List<Teacher>, classes: List<SchoolClass>, rooms: List<Room>): DomainTimetable {
+        val lessons = mutableListOf<LessonEntity>()
+        val rand = Random(System.nanoTime())
+        val teachersBySubject = subjects.associate { subj -> subj.id to teachers.filter { it.subjects.contains(subj.id) }.map { it.id } }
+
+        val teacherBooking = mutableMapOf<String, MutableSet<Pair<Int, Int>>>()
+        val roomBooking = mutableMapOf<String, MutableSet<Pair<Int, Int>>>()
+
+        fun teacherAvailableAt(teacherId: String, day: Int, period: Int): Boolean {
+            val set = teacherBooking.getOrPut(teacherId) { mutableSetOf() }
+            return !set.contains(day to period)
+        }
+        fun roomAvailableAt(roomId: String, day: Int, period: Int): Boolean {
+            val set = roomBooking.getOrPut(roomId) { mutableSetOf() }
+            return !set.contains(day to period)
+        }
+
+        for (schoolClass in classes) {
+            for (day in 1..DAYS_PER_WEEK) {
+                for (period in 1..PERIODS_PER_DAY) {
+                    val subj = subjects[rand.nextInt(subjects.size)]
+                    val possibleTeacherIds = teachersBySubject[subj.id].orEmpty()
+                    val teacherId = if (possibleTeacherIds.isNotEmpty()) {
+                        val available = possibleTeacherIds.filter { teacherAvailableAt(it, day, period) }
+                        if (available.isNotEmpty()) available[rand.nextInt(available.size)] else possibleTeacherIds[rand.nextInt(possibleTeacherIds.size)]
+                    } else {
+                        val anyAvail = teachers.map { it.id }.filter { teacherAvailableAt(it, day, period) }
+                        if (anyAvail.isNotEmpty()) anyAvail[rand.nextInt(anyAvail.size)] else teachers[rand.nextInt(teachers.size)].id
+                    }
+
+                    val classSize = max(1, schoolClass.studentsCount)
+                    val suitableRooms = rooms.filter { it.capacity >= classSize && roomAvailableAt(it.id, day, period) }
+                    val roomId = if (suitableRooms.isNotEmpty()) suitableRooms[rand.nextInt(suitableRooms.size)].id else rooms[rand.nextInt(rooms.size)].id
+
+                    teacherBooking.getOrPut(teacherId) { mutableSetOf() }.add(day to period)
+                    roomBooking.getOrPut(roomId) { mutableSetOf() }.add(day to period)
+
+                    lessons.add(LessonEntity(
+                        id = "L_${UUID.randomUUID()}",
+                        subjectId = subj.id,
+                        teacherId = teacherId,
+                        classId = schoolClass.id,
+                        roomId = roomId,
+                        dayOfWeek = day,
+                        period = period
+                    ))
+                }
+            }
+        }
+
+        val domainLessons = lessons.map { LessonMapper.toDomain(it) }.toMutableList()
+        return DomainTimetable(id = "T_${UUID.randomUUID()}", lessons = domainLessons, fitnessScore = 0.0, conflictCount = 0)
+    }
+
+    private fun createNextGenerationFromDomain(population: List<DomainTimetable>, subjects: List<Subject>, teachers: List<Teacher>, classes: List<SchoolClass>, rooms: List<Room>): MutableList<DomainTimetable> {
+        val nextGen = mutableListOf<DomainTimetable>()
+        val eliteCount = max(1, (POPULATION_SIZE * ELITISM_RATE).toInt())
+        val sorted = population.sortedByDescending { it.fitnessScore }
+        nextGen.addAll(sorted.take(eliteCount).map { it.copy() })
+
+        while (nextGen.size < POPULATION_SIZE) {
+            val p1 = tournamentSelection(population)
+            val p2 = tournamentSelection(population)
+            val child = crossover(p1, p2)
+            mutate(child, subjects, teachers, classes, rooms)
+            child.fitnessScore = calculateFitnessFromDomain(child, subjects, teachers, classes, rooms)
+            nextGen.add(child)
+        }
+        return nextGen
+    }
+
+    private fun tournamentSelection(population: List<DomainTimetable>): DomainTimetable {
+        return population.shuffled().take(TOURNAMENT_SIZE).maxByOrNull { it.fitnessScore }!!.copy()
+    }
+
+    private fun crossover(parent1: DomainTimetable, parent2: DomainTimetable): DomainTimetable {
+        val childLessons = mutableListOf<LessonEntity>()
+        val size = max(parent1.lessons.size, parent2.lessons.size)
+        for (i in 0 until size) {
+            val takeFromParent2 = Random.nextBoolean()
+            val source = when {
+                i < parent1.lessons.size && i < parent2.lessons.size -> if (takeFromParent2) parent2.lessons[i] else parent1.lessons[i]
+                i < parent1.lessons.size -> parent1.lessons[i]
+                else -> parent2.lessons.getOrNull(i) ?: continue
+            }
+            childLessons.add(LessonMapper.toEntity(source.copy(id = "L_${UUID.randomUUID()}")))
+        }
+        val domainChildLessons = childLessons.map { LessonMapper.toDomain(it) }.toMutableList()
+        return DomainTimetable(id = "T_${UUID.randomUUID()}", lessons = domainChildLessons, fitnessScore = 0.0, conflictCount = 0)
+    }
+
+    private fun mutate(timetable: DomainTimetable, subjects: List<Subject>, teachers: List<Teacher>, classes: List<SchoolClass>, rooms: List<Room>) {
+        val rand = Random(System.nanoTime())
+        val mapSubTeachers = subjects.associate { s -> s.id to teachers.filter { it.subjects.contains(s.id) }.map { it.id } }
+        val mutations = (timetable.lessons.size * MUTATION_RATE).toInt().coerceAtLeast(1)
+        repeat(mutations) {
+            if (rand.nextDouble() < MUTATION_RATE) {
+                val i = rand.nextInt(timetable.lessons.size)
+                val j = rand.nextInt(timetable.lessons.size)
+                val a = timetable.lessons[i]
+                val b = timetable.lessons[j]
+
+                if (a.classId == b.classId && (a.dayOfWeek != b.dayOfWeek || a.period != b.period)) {
+                    val tempDay = a.dayOfWeek; val tempPeriod = a.period; val tempRoom = a.roomId
+                    a.dayOfWeek = b.dayOfWeek; a.period = b.period; a.roomId = b.roomId
+                    b.dayOfWeek = tempDay; b.period = tempPeriod; b.roomId = tempRoom
+                } else {
+                    val possible = mapSubTeachers[a.subjectId].orEmpty()
+                    if (possible.isNotEmpty()) { a.teacherId = possible[rand.nextInt(possible.size)] }
+                    else { a.teacherId = teachers[rand.nextInt(teachers.size)].id }
+                }
+            }
+        }
+    }
+
+    private fun calculateFitnessFromDomain(timetable: DomainTimetable, subjects: List<Subject>, teachers: List<Teacher>, classes: List<SchoolClass>, rooms: List<Room>): Double {
+        var score = 1.0
+        val lessons = timetable.lessons
+        val teacherMap = teachers.associateBy { it.id }
+        val roomMap = rooms.associateBy { it.id }
+        val classMap = classes.associateBy { it.id }
+
+        val ttp = lessons.groupBy { "${it.teacherId}_${it.dayOfWeek}_${it.period}" }
+        val teacherConflicts = ttp.values.count { it.size > 1 }
+
+        val cdp = lessons.groupBy { "${it.classId}_${it.dayOfWeek}_${it.period}" }
+        val classConflicts = cdp.values.count { it.size > 1 }
+
+        val rdp = lessons.groupBy { "${it.roomId}_${it.dayOfWeek}_${it.period}" }
+        val roomConflicts = rdp.values.count { it.size > 1 }
+
+        var teacherSubjectMismatch = 0
+        var roomCapacityViolations = 0
+
+        lessons.forEach { l ->
+            if (l.teacherId != null && l.subjectId != null) {
+                val t = teacherMap[l.teacherId]
+                if (t != null) {
+                    if (!t.subjects.contains(l.subjectId)) teacherSubjectMismatch++
+                } else teacherSubjectMismatch++
+            }
+            if (l.roomId != null) {
+                val r = roomMap[l.roomId]
+                val cls = classMap[l.classId]
+                if (r != null && cls != null) {
+                    if (r.capacity < cls.studentsCount) roomCapacityViolations++
+                }
+            }
+        }
+
+        val distributionPenalty = calculateDistributionPenalty(lessons)
+        val gapPenalty = calculateGapPenalty(lessons)
+
+        val hardPenalty = (teacherConflicts * 0.12) + (classConflicts * 0.12) + (roomConflicts * 0.12) + (teacherSubjectMismatch * 0.10) + (roomCapacityViolations * 0.10)
+        val softPenalty = distributionPenalty * 0.25 + gapPenalty * 0.20
+
+        score -= hardPenalty + softPenalty
+        if (score < 0.0) score = 0.0
+        if (score > 1.0) score = 1.0
+
+        timetable.conflictCount = teacherConflicts + classConflicts + roomConflicts + teacherSubjectMismatch + roomCapacityViolations
+        timetable.fitnessScore = score
+        return score
+    }
+
+    private fun calculateDistributionPenalty(lessons: List<com.smartschedule.domain.models.Lesson>): Double {
+        val classSubjectDistribution = lessons.groupBy { "${it.classId}_${it.subjectId}" }
+            .mapValues { (_, subjectLessons) ->
+                val daysUsed = subjectLessons.map { it.dayOfWeek }.distinct().size
+                val totalLessons = subjectLessons.size
+                if (totalLessons <= daysUsed) 0.0 else (totalLessons - daysUsed).toDouble() / totalLessons
+            }
+        return if (classSubjectDistribution.isEmpty()) 0.0 else classSubjectDistribution.values.average()
+    }
+
+    private fun calculateGapPenalty(lessons: List<com.smartschedule.domain.models.Lesson>): Double {
+        var totalGaps = 0
+        val grouped = lessons.groupBy { "${it.classId}_${it.dayOfWeek}" }
+        grouped.forEach { (_, dayLessons) ->
+            val periods = dayLessons.map { it.period }.sorted()
+            for (i in 0 until periods.size - 1) {
+                val gap = periods[i + 1] - periods[i] - 1
+                if (gap > 0) totalGaps += gap
+            }
+        }
+        return if (lessons.isEmpty()) 0.0 else totalGaps.toDouble() / lessons.size
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/presentation/viewmodel/ManageTeachersViewModel.kt ===
+
+package com.smartschedule.presentation.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.smartschedule.data.database.entities.Teacher
+import com.smartschedule.domain.repository.TimetableRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class TeachersUiState(val teachers: List<Teacher> = emptyList(), val isLoading: Boolean = true)
+
+@HiltViewModel
+class ManageTeachersViewModel @Inject constructor(private val repository: TimetableRepository) : ViewModel() {
+    private val _uiState = MutableStateFlow(TeachersUiState())
+    val uiState = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            repository.getAllTeachers().collect { teachersList ->
+                _uiState.update { it.copy(teachers = teachersList, isLoading = false) }
+            }
+        }
+    }
+
+    fun addTeacher(teacher: Teacher) = viewModelScope.launch { repository.insertTeacher(teacher) }
+    fun editTeacher(teacher: Teacher) = viewModelScope.launch { repository.updateTeacher(teacher) }
+    fun deleteTeacher(teacher: Teacher) = viewModelScope.launch { repository.deleteTeacher(teacher) }
+}
+
+=== file: app/src/main/java/com/smartschedule/presentation/viewmodel/ManageSubjectsViewModel.kt ===
+
+package com.smartschedule.presentation.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.smartschedule.data.database.entities.Subject
+import com.smartschedule.data.database.entities.SubjectWithTeachers
+import com.smartschedule.data.database.entities.Teacher
+import com.smartschedule.domain.repository.TimetableRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class ManageSubjectsUiState(val subjectsWithTeachers: List<SubjectWithTeachers> = emptyList(), val allTeachers: List<Teacher> = emptyList(), val isLoading: Boolean = true)
+
+@HiltViewModel
+class ManageSubjectsViewModel @Inject constructor(private val repository: TimetableRepository) : ViewModel() {
+    private val _uiState = MutableStateFlow(ManageSubjectsUiState())
+    val uiState = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            repository.getSubjectsWithTeachers().combine(repository.getAllTeachers()) { subs, teachers ->
+                ManageSubjectsUiState(subjectsWithTeachers = subs, allTeachers = teachers, isLoading = false)
+            }.collect { state -> _uiState.value = state }
+        }
+    }
+
+    fun addSubject(subject: Subject, selectedTeacherIds: Set<String>) = viewModelScope.launch {
+        repository.insertSubject(subject)
+        selectedTeacherIds.forEach { repository.assignTeacherToSubject(it, subject.id) }
+    }
+
+    fun editSubject(subject: Subject) = viewModelScope.launch { repository.updateSubject(subject) }
+    fun deleteSubject(subject: Subject) = viewModelScope.launch { repository.deleteSubject(subject) }
+}
+
+=== file: app/src/main/java/com/smartschedule/presentation/viewmodel/ManageClassesViewModel.kt ===
+
+package com.smartschedule.presentation.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.smartschedule.data.database.entities.SchoolClass
+import com.smartschedule.domain.repository.TimetableRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class ClassesUiState(val classes: List<SchoolClass> = emptyList(), val isLoading: Boolean = true)
+
+@HiltViewModel
+class ManageClassesViewModel @Inject constructor(private val repository: TimetableRepository) : ViewModel() {
+    private val _uiState = MutableStateFlow(ClassesUiState())
+    val uiState = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            repository.getAllClasses().collect { classList -> _uiState.update { it.copy(classes = classList, isLoading = false) } }
+        }
+    }
+
+    fun addClass(schoolClass: SchoolClass) = viewModelScope.launch { repository.insertClass(schoolClass) }
+    fun editClass(schoolClass: SchoolClass) = viewModelScope.launch { repository.updateClass(schoolClass) }
+    fun deleteClass(schoolClass: SchoolClass) = viewModelScope.launch { repository.deleteClass(schoolClass) }
+}
+
+=== file: app/src/main/java/com/smartschedule/presentation/viewmodel/MainViewModel.kt ===
+
+package com.smartschedule.presentation.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.smartschedule.domain.repository.TimetableRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class MainUiState(val totalClasses: Int = 0, val totalTeachers: Int = 0, val totalSubjects: Int = 0, val isLoading: Boolean = true, val error: String? = null)
+
+@HiltViewModel
+class MainViewModel @Inject constructor(private val repository: TimetableRepository) : ViewModel() {
+    private val _uiState = MutableStateFlow(MainUiState())
+    val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
+
+    init { loadStatistics() }
+
+    private fun loadStatistics() {
+        viewModelScope.launch {
+            combine(repository.getAllClasses(), repository.getAllTeachers(), repository.getAllSubjects()) { classes, teachers, subjects ->
+                MainUiState(totalClasses = classes.size, totalTeachers = teachers.size, totalSubjects = subjects.size, isLoading = false)
+            }.collect { _uiState.value = it }
+        }
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/presentation/viewmodel/GenerateViewModel.kt ===
+
+package com.smartschedule.presentation.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.smartschedule.domain.usecase.GenerateTimetableUseCase
+import com.smartschedule.domain.usecase.ExportTimetableUseCase
+import com.smartschedule.utils.algorithms.GeneticAlgorithmEngine
+import com.smartschedule.utils.algorithms.GenerationProgress
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class GenerateUiState(val isGenerating:Boolean=false, val progress:GenerationProgress=GenerationProgress(), val showSuccessDialog:Boolean=false, val errorMessage:String?=null)
+
+@HiltViewModel
+class GenerateViewModel @Inject constructor(private val generateUseCase: GenerateTimetableUseCase, private val engine: GeneticAlgorithmEngine, private val exportUseCase: ExportTimetableUseCase) : ViewModel() {
+    private val _uiState = MutableStateFlow(GenerateUiState())
+    val uiState = _uiState.asStateFlow()
+
+    init {
+        // observe engine progress and propagate
+        viewModelScope.launch {
+            engine.progress.collect { prog -> _uiState.update { it.copy(progress = prog) } }
+        }
+    }
+
+    fun startGeneration() = viewModelScope.launch {
+        _uiState.update { it.copy(isGenerating=true, progress=GenerationProgress(currentStep="Starting")) }
+        try {
+            val result = generateUseCase.execute()
+            result.fold(onSuccess = {
+                _uiState.update { it.copy(isGenerating=false, showSuccessDialog=true, progress = GenerationProgress(currentStep="Completed", isCompleted=true)) }
+            }, onFailure = { err -> _uiState.update { it.copy(isGenerating=false, errorMessage = err.message) } })
+        } catch (e: Exception) {
+            _uiState.update { it.copy(isGenerating=false, errorMessage = e.message) }
+        }
+    }
+
+    fun cancelGeneration() = viewModelScope.launch { engine.cancel(); _uiState.update { it.copy(isGenerating=false, progress=GenerationProgress(currentStep="Cancelled", isCompleted=true)) } }
+}
+
+=== file: app/src/main/java/com/smartschedule/presentation/ui/screens/MainScreen.kt ===
+
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.smartschedule.presentation.viewmodel.MainViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MainScreen(navController: NavController, viewModel: MainViewModel = hiltViewModel()) {
+    val uiState by viewModel.uiState.collectAsState()
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(text = "SmartSchedule", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            IconButton(onClick = { navController.navigate("settings") }) { Icon(Icons.Default.Settings, contentDescription = "Settings") }
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+        if (uiState.isLoading) { Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+        else {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 16.dp)) {
+                item { StatsCard("الفصول الدراسية", uiState.totalClasses.toString(), Icons.Default.School, MaterialTheme.colorScheme.primary) }
+                item { StatsCard("المدرسون", uiState.totalTeachers.toString(), Icons.Default.Person, MaterialTheme.colorScheme.secondary) }
+                item { StatsCard("المواد", uiState.totalSubjects.toString(), Icons.Default.Book, MaterialTheme.colorScheme.tertiary) }
+            }
+            LazyVerticalGrid(columns = GridCells.Fixed(2), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                item { ActionCard("عرض الجدول","عرض الجدول الحالي", Icons.Default.CalendarToday, onClick = { navController.navigate("view_timetable") }) }
+                item { ActionCard("إنشاء جدول","توليد جدول جديد", Icons.Default.AutoAwesome, onClick = { navController.navigate("generate") }) }
+                item { ActionCard("إدارة المواد","المواد والمدرسون", Icons.Default.ManageAccounts, onClick = { navController.navigate("manage_subjects") }) }
+            }
+        }
+    }
+}
+
+@Composable
+fun StatsCard(title:String, value:String, icon: ImageVector, color: androidx.compose.ui.graphics.Color, modifier: Modifier=Modifier) {
+    Card(modifier=modifier.width(160.dp)) {
+        Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(imageVector = icon, contentDescription = title, modifier = Modifier.size(32.dp), tint = color)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(text = value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = color)
+            Text(text = title, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ActionCard(title:String, subtitle:String, icon: ImageVector, onClick:()->Unit, modifier: Modifier=Modifier) {
+    Card(onClick=onClick, modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(imageVector = icon, contentDescription = title, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(text = subtitle, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/presentation/ui/screens/ManageSubjectsScreen.kt ===
+
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.smartschedule.data.database.entities.Subject
+import com.smartschedule.data.database.entities.SubjectWithTeachers
+import com.smartschedule.data.database.entities.Teacher
+import com.smartschedule.presentation.viewmodel.ManageSubjectsViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ManageSubjectsScreen(navController: NavController, viewModel: ManageSubjectsViewModel = hiltViewModel()) {
+    val uiState by viewModel.uiState.collectAsState()
+    var showAddDialog by remember { mutableStateOf(false) }
+
+    Scaffold(topBar = { TopAppBar(title = { Text("إدارة المواد") }, navigationIcon = { IconButton(onClick = { navController.navigateUp() }) { Icon(Icons.Default.ArrowBack, contentDescription="Back") } }, actions = { IconButton(onClick = { showAddDialog = true }) { Icon(Icons.Default.Add, contentDescription = "Add") } }) }) { paddingValues ->
+        Box(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
+            if (uiState.isLoading) CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            else if (uiState.subjectsWithTeachers.isEmpty()) EmptyStateCard("لا توجد مواد","اضغط + لإضافة", Icons.Default.School, modifier = Modifier.align(Alignment.Center))
+            else {
+                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(uiState.subjectsWithTeachers) { s -> SubjectCard(subjectWithTeachers = s, onEdit = { viewModel.editSubject(it) }, onDelete = { viewModel.deleteSubject(it) }) }
+                }
+            }
+        }
+    }
+
+    if (showAddDialog) {
+        AddSubjectDialog(allTeachers = uiState.allTeachers, onDismiss = { showAddDialog = false }, onAdd = { subject, teacherIds -> viewModel.addSubject(subject, teacherIds); showAddDialog = false })
+    }
+}
+
+@Composable
+fun SubjectCard(subjectWithTeachers: SubjectWithTeachers, onEdit:(Subject)->Unit, onDelete:(Subject)->Unit) {
+    val subject = subjectWithTeachers.subject
+    val teachers = subjectWithTeachers.teachers
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(subject.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("الرمز: ${subject.shortName}", style = MaterialTheme.typography.bodyMedium)
+                    Text("الساعات: ${subject.credits}", style = MaterialTheme.typography.bodyMedium)
+                    Text("القسم: ${subject.department}", style = MaterialTheme.typography.bodyMedium)
+                    if (teachers.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("المدرسون: ${teachers.joinToString { it.firstName + " " + it.lastName }}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                Card(modifier = Modifier.size(24.dp), colors = CardDefaults.cardColors(containerColor = Color(android.graphics.Color.parseColor(subject.color)))) {}
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                TextButton(onClick = { onEdit(subject) }) { Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp)); Spacer(modifier = Modifier.width(4.dp)); Text("تعديل") }
+                TextButton(onClick = { showDeleteDialog = true }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp)); Spacer(modifier = Modifier.width(4.dp)); Text("حذف") }
+            }
+        }
+    }
+    if (showDeleteDialog) {
+        AlertDialog(onDismissRequest = { showDeleteDialog = false }, title = { Text("تأكيد الحذف") }, text = { Text("هل أنت متأكد من حذف المادة "${subject.name}"؟") }, confirmButton = {
+            TextButton(onClick = { onDelete(subject); showDeleteDialog = false }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("حذف") }
+        }, dismissButton = { TextButton(onClick = { showDeleteDialog = false }) { Text("إلغاء") } })
+    }
+}
+
+@Composable
+fun AddSubjectDialog(allTeachers: List<Teacher>, onDismiss:()->Unit, onAdd:(Subject, Set<String>)->Unit) {
+    var name by remember { mutableStateOf("") }
+    var shortName by remember { mutableStateOf("") }
+    var credits by remember { mutableStateOf("") }
+    var department by remember { mutableStateOf("") }
+    var selectedColor by remember { mutableStateOf("#2196F3") }
+    val selectedTeacherIds = remember { mutableStateOf(setOf<String>()) }
+    val colors = listOf("#2196F3", "#4CAF50", "#FF9800", "#F44336", "#9C27B0", "#00BCD4", "#FFEB3B", "#607D8B")
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("إضافة مادة دراسية جديدة") }, text = {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("اسم المادة") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = shortName, onValueChange = { shortName = it }, label = { Text("الرمز المختصر") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = credits, onValueChange = { credits = it }, label = { Text("عدد الساعات") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = department, onValueChange = { department = it }, label = { Text("القسم") }, modifier = Modifier.fillMaxWidth())
+            Spacer(modifier = Modifier.height(8.dp))
+            Text("اختر المدرسين لهذه المادة:")
+            allTeachers.forEach { t -> Row(modifier = Modifier.fillMaxWidth().clickable {
+                val cur = selectedTeacherIds.value.toMutableSet()
+                if (t.id in cur) cur.remove(t.id) else cur.add(t.id)
+                selectedTeacherIds.value = cur
+            }, verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = t.id in selectedTeacherIds.value, onCheckedChange = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("${t.firstName} ${t.lastName}")
+            } }
+        }
+    }, confirmButton = {
+        Button(onClick = {
+            if (name.isNotBlank() && shortName.isNotBlank() && credits.isNotBlank()) {
+                val subject = Subject(name = name.trim(), shortName = shortName.trim().uppercase(), credits = credits.toIntOrNull() ?: 1, department = department.trim(), color = selectedColor)
+                onAdd(subject, selectedTeacherIds.value)
+            }
+        }, enabled = name.isNotBlank() && shortName.isNotBlank() && credits.isNotBlank()) { Text("إضافة") }
+    }, dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } })
+}
+
+=== file: app/src/main/java/com/smartschedule/presentation/ui/screens/GenerateTimetableScreen.kt ===
+
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.smartschedule.presentation.viewmodel.GenerateViewModel
+
+@Composable
+fun GenerateTimetableScreen(navController: androidx.navigation.NavController, viewModel: GenerateViewModel = hiltViewModel()) {
+    val uiState by viewModel.uiState.collectAsState()
+    Surface(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("إنشاء جدول جديد", modifier = Modifier.padding(8.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+            if (uiState.isGenerating) {
+                CircularProgressIndicator()
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(uiState.progress.currentStep)
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(onClick = { viewModel.cancelGeneration() }) { Text("إلغاء") }
+            } else {
+                Button(onClick = { viewModel.startGeneration() }) { Text("ابدأ") }
+            }
+        }
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/presentation/ui/screens/ViewTimetableScreen.kt ===
+
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun ViewTimetableScreen(navController: androidx.navigation.NavController) {
+    Column(modifier = Modifier.padding(16.dp)) {
+        Text("عرض الجدول - قيد التطوير")
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/presentation/navigation/AppNavigation.kt ===
+
+package com.smartschedule.presentation.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.smartschedule.presentation.ui.screens.*
+
+@Composable
+fun AppNavigation() {
+    val navController = rememberNavController()
+    NavHost(navController = navController, startDestination = "main") {
+        composable("main") { MainScreen(navController = navController) }
+        composable("generate") { GenerateTimetableScreen(navController = navController) }
+        composable("manage_subjects") { ManageSubjectsScreen(navController = navController) }
+        composable("view_timetable") { ViewTimetableScreen(navController = navController) }
+    }
+}
+

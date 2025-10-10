@@ -1,0 +1,653 @@
+=== file: app/src/main/java/com/smartschedule/presentation/ui/screens/FitnessWeightsScreen.kt ===
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.smartschedule.presentation.viewmodel.FitnessWeightsViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FitnessWeightsScreen(
+    navController: NavController,
+    viewModel: FitnessWeightsViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("إعدادات أوزان الجدولة") },
+                navigationIcon = {
+                    IconButton(onClick = { navController.navigateUp() }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "رجوع")
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = { viewModel.saveWeights() },
+                        enabled = uiState.isValid
+                    ) {
+                        Icon(Icons.Default.Save, contentDescription = "حفظ")
+                    }
+                }
+            )
+        }
+    ) { paddingValues ->
+        LazyColumn(
+            modifier = Modifier
+                .padding(paddingValues)
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                Text(
+                    text = "ضبط أوزان معايير الجدولة",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "مجموع الأوزان يجب أن يكون قريباً من 1.0 للحصول على أفضل النتائج",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            item { 
+                WeightSlider(
+                    title = "صراعات المدرسين",
+                    value = uiState.weights.teacherConflict,
+                    onValueChange = { viewModel.updateTeacherConflict(it) }
+                )
+            }
+
+            item { 
+                WeightSlider(
+                    title = "صراعات الفصول", 
+                    value = uiState.weights.classConflict,
+                    onValueChange = { viewModel.updateClassConflict(it) }
+                )
+            }
+
+            item { 
+                WeightSlider(
+                    title = "صراعات القاعات",
+                    value = uiState.weights.roomConflict,
+                    onValueChange = { viewModel.updateRoomConflict(it) }
+                )
+            }
+
+            item { 
+                WeightSlider(
+                    title = "عدم تطابق المدرس مع المادة",
+                    value = uiState.weights.teacherSubjectMismatch,
+                    onValueChange = { viewModel.updateTeacherSubjectMismatch(it) }
+                )
+            }
+
+            item { 
+                WeightSlider(
+                    title = "تجاوز سعة القاعة",
+                    value = uiState.weights.roomCapacityViolation,
+                    onValueChange = { viewModel.updateRoomCapacityViolation(it) }
+                )
+            }
+
+            item { 
+                WeightSlider(
+                    title = "توزيع الحصص على الأيام",
+                    value = uiState.weights.distributionPenalty,
+                    onValueChange = { viewModel.updateDistributionPenalty(it) }
+                )
+            }
+
+            item { 
+                WeightSlider(
+                    title = "الفجوات بين الحصص",
+                    value = uiState.weights.gapPenalty,
+                    onValueChange = { viewModel.updateGapPenalty(it) }
+                )
+            }
+
+            item { 
+                WeightSlider(
+                    title = "عبء العمل على المدرسين", 
+                    value = uiState.weights.teacherLoadPenalty,
+                    onValueChange = { viewModel.updateTeacherLoadPenalty(it) }
+                )
+            }
+
+            item { 
+                WeightSlider(
+                    title = "استخدام القاعات",
+                    value = uiState.weights.roomUtilizationPenalty,
+                    onValueChange = { viewModel.updateRoomUtilizationPenalty(it) }
+                )
+            }
+
+            item {
+                TotalWeightCard(
+                    total = uiState.totalWeight,
+                    isValid = uiState.isValid
+                )
+            }
+
+            item {
+                PresetWeightsSection(
+                    onSelectPreset = { preset -> viewModel.applyPreset(preset) }
+                )
+            }
+        }
+    }
+
+    if (uiState.showSaveSuccess) {
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissSaveSuccess() },
+            title = { Text("تم الحفظ") },
+            text = { Text("تم حفظ إعدادات الأوزان بنجاح وسيتم تطبيقها في الجدولة القادمة") },
+            confirmButton = {
+                Button(onClick = { 
+                    viewModel.dismissSaveSuccess()
+                    navController.navigateUp()
+                }) {
+                    Text("موافق")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun WeightSlider(
+    title: String,
+    value: Double,
+    onValueChange: (Double) -> Unit
+) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium
+            )
+            
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = String.format("%.2f", value),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.width(50.dp)
+                )
+                
+                Spacer(modifier = Modifier.width(16.dp))
+                
+                Slider(
+                    value = value.toFloat(),
+                    onValueChange = { onValueChange(it.toDouble()) },
+                    valueRange = 0f..0.3f,
+                    steps = 29,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun TotalWeightCard(total: Double, isValid: Boolean) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = if (isValid) 
+                MaterialTheme.colorScheme.primaryContainer 
+            else 
+                MaterialTheme.colorScheme.errorContainer
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "المجموع الكلي",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            Text(
+                text = String.format("%.3f", total),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (isValid) 
+                    MaterialTheme.colorScheme.onPrimaryContainer 
+                else 
+                    MaterialTheme.colorScheme.onErrorContainer
+            )
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            Text(
+                text = if (isValid) {
+                    "✓ الأوزان متوازنة بشكل جيد"
+                } else {
+                    "⚠️ يجب تعديل الأوزان لتكون قريبة من 1.0"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (isValid) 
+                    MaterialTheme.colorScheme.onPrimaryContainer 
+                else 
+                    MaterialTheme.colorScheme.onErrorContainer
+            )
+        }
+    }
+}
+
+@Composable
+fun PresetWeightsSection(onSelectPreset: (FitnessWeightsPreset) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    
+    Card {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "الإعدادات المسبقة",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium
+            )
+            
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            ExposedDropdownMenuBox(
+                expanded = expanded,
+                onExpandedChange = { expanded = !expanded }
+            ) {
+                TextField(
+                    value = "اختر إعداداً مسبقاً",
+                    onValueChange = {},
+                    readOnly = true,
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .menuAnchor()
+                )
+                
+                ExposedDropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false }
+                ) {
+                    FitnessWeightsPreset.entries.forEach { preset ->
+                        DropdownMenuItem(
+                            text = { Text(preset.displayName) },
+                            onClick = {
+                                onSelectPreset(preset)
+                                expanded = false
+                            }
+                        )
+                    }
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            Text(
+                text = "الإعدادات المسبقة تساعد في تحقيق أهداف محددة للجدولة",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/domain/models/FitnessWeightsPreset.kt ===
+package com.smartschedule.domain.models
+
+enum class FitnessWeightsPreset(val displayName: String, val weights: FitnessWeights) {
+    BALANCED("متوازن", FitnessWeights(
+        teacherConflict = 0.15,
+        classConflict = 0.15,
+        roomConflict = 0.15,
+        teacherSubjectMismatch = 0.12,
+        roomCapacityViolation = 0.12,
+        distributionPenalty = 0.08,
+        gapPenalty = 0.06,
+        teacherLoadPenalty = 0.05,
+        roomUtilizationPenalty = 0.04
+    )),
+    
+    TEACHER_FOCUS("مركز على المدرسين", FitnessWeights(
+        teacherConflict = 0.20,
+        classConflict = 0.12,
+        roomConflict = 0.12,
+        teacherSubjectMismatch = 0.15,
+        roomCapacityViolation = 0.10,
+        distributionPenalty = 0.08,
+        gapPenalty = 0.05,
+        teacherLoadPenalty = 0.10,
+        roomUtilizationPenalty = 0.03
+    )),
+    
+    ROOM_FOCUS("مركز على القاعات", FitnessWeights(
+        teacherConflict = 0.12,
+        classConflict = 0.12,
+        roomConflict = 0.20,
+        teacherSubjectMismatch = 0.10,
+        roomCapacityViolation = 0.15,
+        distributionPenalty = 0.07,
+        gapPenalty = 0.05,
+        teacherLoadPenalty = 0.04,
+        roomUtilizationPenalty = 0.10
+    )),
+    
+    STUDENT_FOCUS("مركز على الطلاب", FitnessWeights(
+        teacherConflict = 0.12,
+        classConflict = 0.18,
+        roomConflict = 0.12,
+        teacherSubjectMismatch = 0.10,
+        roomCapacityViolation = 0.15,
+        distributionPenalty = 0.10,
+        gapPenalty = 0.08,
+        teacherLoadPenalty = 0.05,
+        roomUtilizationPenalty = 0.05
+    ))
+}
+
+=== file: app/src/main/java/com/smartschedule/presentation/viewmodel/FitnessWeightsViewModel.kt ===
+package com.smartschedule.presentation.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.smartschedule.domain.models.FitnessWeights
+import com.smartschedule.domain.models.FitnessWeightsPreset
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class FitnessWeightsUiState(
+    val weights: FitnessWeights = FitnessWeights(),
+    val showSaveSuccess: Boolean = false,
+    val error: String? = null
+) {
+    val totalWeight: Double get() = 
+        weights.teacherConflict + weights.classConflict + weights.roomConflict +
+        weights.teacherSubjectMismatch + weights.roomCapacityViolation +
+        weights.distributionPenalty + weights.gapPenalty +
+        weights.teacherLoadPenalty + weights.roomUtilizationPenalty
+    
+    val isValid: Boolean get() = totalWeight in 0.9..1.1
+}
+
+@HiltViewModel
+class FitnessWeightsViewModel @Inject constructor() : ViewModel() {
+    private val _uiState = MutableStateFlow(FitnessWeightsUiState())
+    val uiState: StateFlow<FitnessWeightsUiState> = _uiState.asStateFlow()
+
+    fun updateTeacherConflict(value: Double) {
+        updateWeights { it.copy(teacherConflict = value) }
+    }
+
+    fun updateClassConflict(value: Double) {
+        updateWeights { it.copy(classConflict = value) }
+    }
+
+    fun updateRoomConflict(value: Double) {
+        updateWeights { it.copy(roomConflict = value) }
+    }
+
+    fun updateTeacherSubjectMismatch(value: Double) {
+        updateWeights { it.copy(teacherSubjectMismatch = value) }
+    }
+
+    fun updateRoomCapacityViolation(value: Double) {
+        updateWeights { it.copy(roomCapacityViolation = value) }
+    }
+
+    fun updateDistributionPenalty(value: Double) {
+        updateWeights { it.copy(distributionPenalty = value) }
+    }
+
+    fun updateGapPenalty(value: Double) {
+        updateWeights { it.copy(gapPenalty = value) }
+    }
+
+    fun updateTeacherLoadPenalty(value: Double) {
+        updateWeights { it.copy(teacherLoadPenalty = value) }
+    }
+
+    fun updateRoomUtilizationPenalty(value: Double) {
+        updateWeights { it.copy(roomUtilizationPenalty = value) }
+    }
+
+    private fun updateWeights(update: (FitnessWeights) -> FitnessWeights) {
+        _uiState.value = _uiState.value.copy(
+            weights = update(_uiState.value.weights)
+        )
+    }
+
+    fun applyPreset(preset: FitnessWeightsPreset) {
+        _uiState.value = _uiState.value.copy(
+            weights = preset.weights
+        )
+    }
+
+    fun saveWeights() {
+        viewModelScope.launch {
+            // TODO: Save to DataStore or SharedPreferences
+            // For now, we'll just show success message
+            _uiState.value = _uiState.value.copy(showSaveSuccess = true)
+        }
+    }
+
+    fun dismissSaveSuccess() {
+        _uiState.value = _uiState.value.copy(showSaveSuccess = false)
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/data/local/PreferencesManager.kt ===
+package com.smartschedule.data.local
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.smartschedule.domain.models.FitnessWeights
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+
+val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "smartschedule_preferences")
+
+class PreferencesManager @Inject constructor(
+    private val context: Context
+) {
+    private object PreferencesKeys {
+        val TEACHER_CONFLICT = floatPreferencesKey("teacher_conflict")
+        val CLASS_CONFLICT = floatPreferencesKey("class_conflict")
+        val ROOM_CONFLICT = floatPreferencesKey("room_conflict")
+        val TEACHER_SUBJECT_MISMATCH = floatPreferencesKey("teacher_subject_mismatch")
+        val ROOM_CAPACITY_VIOLATION = floatPreferencesKey("room_capacity_violation")
+        val DISTRIBUTION_PENALTY = floatPreferencesKey("distribution_penalty")
+        val GAP_PENALTY = floatPreferencesKey("gap_penalty")
+        val TEACHER_LOAD_PENALTY = floatPreferencesKey("teacher_load_penalty")
+        val ROOM_UTILIZATION_PENALTY = floatPreferencesKey("room_utilization_penalty")
+    }
+
+    val fitnessWeights: Flow<FitnessWeights> = context.dataStore.data.map { preferences ->
+        FitnessWeights(
+            teacherConflict = preferences[PreferencesKeys.TEACHER_CONFLICT]?.toDouble() ?: 0.15,
+            classConflict = preferences[PreferencesKeys.CLASS_CONFLICT]?.toDouble() ?: 0.15,
+            roomConflict = preferences[PreferencesKeys.ROOM_CONFLICT]?.toDouble() ?: 0.15,
+            teacherSubjectMismatch = preferences[PreferencesKeys.TEACHER_SUBJECT_MISMATCH]?.toDouble() ?: 0.12,
+            roomCapacityViolation = preferences[PreferencesKeys.ROOM_CAPACITY_VIOLATION]?.toDouble() ?: 0.12,
+            distributionPenalty = preferences[PreferencesKeys.DISTRIBUTION_PENALTY]?.toDouble() ?: 0.08,
+            gapPenalty = preferences[PreferencesKeys.GAP_PENALTY]?.toDouble() ?: 0.06,
+            teacherLoadPenalty = preferences[PreferencesKeys.TEACHER_LOAD_PENALTY]?.toDouble() ?: 0.05,
+            roomUtilizationPenalty = preferences[PreferencesKeys.ROOM_UTILIZATION_PENALTY]?.toDouble() ?: 0.04
+        )
+    }
+
+    suspend fun saveFitnessWeights(weights: FitnessWeights) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.TEACHER_CONFLICT] = weights.teacherConflict.toFloat()
+            preferences[PreferencesKeys.CLASS_CONFLICT] = weights.classConflict.toFloat()
+            preferences[PreferencesKeys.ROOM_CONFLICT] = weights.roomConflict.toFloat()
+            preferences[PreferencesKeys.TEACHER_SUBJECT_MISMATCH] = weights.teacherSubjectMismatch.toFloat()
+            preferences[PreferencesKeys.ROOM_CAPACITY_VIOLATION] = weights.roomCapacityViolation.toFloat()
+            preferences[PreferencesKeys.DISTRIBUTION_PENALTY] = weights.distributionPenalty.toFloat()
+            preferences[PreferencesKeys.GAP_PENALTY] = weights.gapPenalty.toFloat()
+            preferences[PreferencesKeys.TEACHER_LOAD_PENALTY] = weights.teacherLoadPenalty.toFloat()
+            preferences[PreferencesKeys.ROOM_UTILIZATION_PENALTY] = weights.roomUtilizationPenalty.toFloat()
+        }
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/di/PreferencesModule.kt ===
+package com.smartschedule.di
+
+import android.content.Context
+import com.smartschedule.data.local.PreferencesManager
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object PreferencesModule {
+
+    @Provides
+    @Singleton
+    fun providePreferencesManager(@ApplicationContext context: Context): PreferencesManager {
+        return PreferencesManager(context)
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/presentation/viewmodel/FitnessWeightsViewModel.kt ===
+// UPDATED VERSION WITH PREFERENCES
+package com.smartschedule.presentation.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.smartschedule.data.local.PreferencesManager
+import com.smartschedule.domain.models.FitnessWeights
+import com.smartschedule.domain.models.FitnessWeightsPreset
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class FitnessWeightsViewModel @Inject constructor(
+    private val preferencesManager: PreferencesManager
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(FitnessWeightsUiState())
+    val uiState: StateFlow<FitnessWeightsUiState> = _uiState.asStateFlow()
+
+    init {
+        loadSavedWeights()
+    }
+
+    private fun loadSavedWeights() {
+        viewModelScope.launch {
+            preferencesManager.fitnessWeights.collect { weights ->
+                _uiState.value = FitnessWeightsUiState(weights = weights)
+            }
+        }
+    }
+
+    // ... existing update methods ...
+
+    fun saveWeights() {
+        viewModelScope.launch {
+            try {
+                preferencesManager.saveFitnessWeights(_uiState.value.weights)
+                _uiState.value = _uiState.value.copy(showSaveSuccess = true)
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(error = "فشل في حفظ الإعدادات: ${e.message}")
+            }
+        }
+    }
+
+    // ... rest of existing methods ...
+}
+
+=== file: app/src/main/java/com/smartschedule/utils/algorithms/GeneticAlgorithmEngine.kt ===
+// UPDATED VERSION WITH CUSTOM WEIGHTS
+package com.smartschedule.utils.algorithms
+
+import com.smartschedule.data.local.PreferencesManager
+import com.smartschedule.domain.models.FitnessWeights
+import kotlinx.coroutines.flow.first
+import javax.inject.Inject
+
+class GeneticAlgorithmEngine @Inject constructor(
+    private val preferencesManager: PreferencesManager
+) {
+    private var customWeights: FitnessWeights? = null
+
+    suspend fun getCurrentWeights(): FitnessWeights {
+        return customWeights ?: preferencesManager.fitnessWeights.first()
+    }
+
+    fun setCustomWeights(weights: FitnessWeights) {
+        customWeights = weights
+    }
+
+    // Update calculateFitness function to use custom weights
+    private suspend fun calculateFitness(
+        timetable: DomainTimetable,
+        subjects: List<Subject>,
+        teachers: List<Teacher>,
+        classes: List<SchoolClass>,
+        rooms: List<Room>
+    ): Double {
+        val weights = getCurrentWeights()
+        // Use weights in fitness calculation...
+        val teacherConflicts = calculateTeacherConflicts(lessons)
+        val classConflicts = calculateClassConflicts(lessons)
+        // ... etc
+
+        val hardPenalty = (teacherConflicts * weights.teacherConflict) + 
+                         (classConflicts * weights.classConflict) + 
+                         (roomConflicts * weights.roomConflict) + 
+                         (teacherSubjectMismatch * weights.teacherSubjectMismatch) + 
+                         (roomCapacityViolations * weights.roomCapacityViolation)
+
+        val softPenalty = (distributionPenalty * weights.distributionPenalty) + 
+                         (gapPenalty * weights.gapPenalty) + 
+                         (teacherLoadPenalty * weights.teacherLoadPenalty) + 
+                         (roomUtilizationPenalty * weights.roomUtilizationPenalty)
+
+        // ... rest of calculation
+    }
+}

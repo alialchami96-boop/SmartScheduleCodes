@@ -1,0 +1,1547 @@
+# ملفات Resources والتحسينات المطلوبة
+
+## 1. ملفات Resources
+
+### app/src/main/res/values/strings.xml
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SmartSchedule</string>
+    
+    <!-- Main Screen -->
+    <string name="main_title">SmartSchedule</string>
+    <string name="stats_classes">الفصول الدراسية</string>
+    <string name="stats_teachers">المدرسون</string>
+    <string name="stats_subjects">المواد الدراسية</string>
+    <string name="stats_lessons">الحصص</string>
+    
+    <!-- Actions -->
+    <string name="action_view_timetable">عرض الجدول</string>
+    <string name="action_generate">إنشاء جدول</string>
+    <string name="action_manage_subjects">إدارة المواد</string>
+    <string name="action_manage_teachers">إدارة المدرسين</string>
+    <string name="action_manage_classes">إدارة الفصول</string>
+    <string name="action_settings">الإعدادات</string>
+    
+    <!-- Common -->
+    <string name="save">حفظ</string>
+    <string name="cancel">إلغاء</string>
+    <string name="delete">حذف</string>
+    <string name="edit">تعديل</string>
+    <string name="add">إضافة</string>
+    <string name="back">رجوع</string>
+    <string name="ok">موافق</string>
+    <string name="yes">نعم</string>
+    <string name="no">لا</string>
+    
+    <!-- Errors -->
+    <string name="error_generic">حدث خطأ، يرجى المحاولة مرة أخرى</string>
+    <string name="error_no_data">لا توجد بيانات متاحة</string>
+    <string name="error_empty_field">هذا الحقل مطلوب</string>
+    <string name="error_invalid_input">القيمة المدخلة غير صحيحة</string>
+    
+    <!-- Success Messages -->
+    <string name="success_saved">تم الحفظ بنجاح</string>
+    <string name="success_deleted">تم الحذف بنجاح</string>
+    <string name="success_generated">تم إنشاء الجدول بنجاح</string>
+    
+    <!-- Content Descriptions -->
+    <string name="cd_back">رجوع</string>
+    <string name="cd_add">إضافة</string>
+    <string name="cd_delete">حذف</string>
+    <string name="cd_edit">تعديل</string>
+    <string name="cd_settings">الإعدادات</string>
+</resources>
+```
+
+### app/src/main/res/values/themes.xml
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SmartSchedule" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
+```
+
+### app/src/main/res/values/colors.xml
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#2196F3</color>
+    <color name="primary_dark">#1976D2</color>
+    <color name="accent">#FF5722</color>
+    <color name="error">#F44336</color>
+    <color name="success">#4CAF50</color>
+    <color name="warning">#FF9800</color>
+</resources>
+```
+
+---
+
+## 2. تحديث build.gradle
+
+### app/build.gradle (النسخة المحسّنة)
+```kotlin
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'kotlin-kapt'
+    id 'com.google.dagger.hilt.android'
+}
+
+android {
+    namespace 'com.smartschedule'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.smartschedule"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+        
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        
+        vectorDrawables {
+            useSupportLibrary true
+        }
+        
+        javaCompileOptions {
+            annotationProcessorOptions {
+                arguments += [
+                    "room.schemaLocation": "$projectDir/schemas".toString(),
+                    "room.incremental": "true"
+                ]
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-DEBUG"
+            debuggable true
+            minifyEnabled false
+        }
+        
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    
+    kotlinOptions {
+        jvmTarget = '17'
+        freeCompilerArgs += [
+            '-opt-in=kotlin.RequiresOptIn',
+            '-Xcontext-receivers'
+        ]
+    }
+    
+    buildFeatures {
+        compose true
+        buildConfig true
+    }
+    
+    composeOptions {
+        kotlinCompilerExtensionVersion '1.5.4'
+    }
+    
+    packagingOptions {
+        resources {
+            excludes += ['/META-INF/{AL2.0,LGPL2.1}', '/META-INF/gradle/incremental.annotation.processors']
+        }
+    }
+}
+
+dependencies {
+    // Core Android
+    implementation 'androidx.core:core-ktx:1.12.0'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.7.0'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.7.0'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.7.0'
+    implementation 'androidx.activity:activity-compose:1.8.2'
+
+    // Compose BOM
+    implementation platform('androidx.compose:compose-bom:2023.10.01')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-graphics'
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-extended'
+    
+    // Navigation
+    implementation 'androidx.navigation:navigation-compose:2.7.5'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0'
+
+    // Room Database
+    def room_version = "2.6.0"
+    implementation "androidx.room:room-runtime:$room_version"
+    implementation "androidx.room:room-ktx:$room_version"
+    kapt "androidx.room:room-compiler:$room_version"
+
+    // Hilt Dependency Injection
+    def hilt_version = "2.48"
+    implementation "com.google.dagger:hilt-android:$hilt_version"
+    kapt "com.google.dagger:hilt-compiler:$hilt_version"
+    implementation 'androidx.hilt:hilt-navigation-compose:1.1.0'
+
+    // DataStore (لحفظ الإعدادات)
+    implementation "androidx.datastore:datastore-preferences:1.0.0"
+    
+    // Gson (للتحويلات)
+    implementation 'com.google.code.gson:gson:2.10.1'
+    
+    // Coroutines
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3'
+    
+    // Timber (للـ Logging)
+    implementation 'com.jakewharton.timber:timber:5.0.1'
+    
+    // Splash Screen
+    implementation 'androidx.core:core-splashscreen:1.0.1'
+
+    // Testing
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3'
+    testImplementation 'app.cash.turbine:turbine:1.0.0'
+    testImplementation "androidx.arch.core:core-testing:2.2.0"
+    testImplementation "com.google.truth:truth:1.1.5"
+    testImplementation "org.mockito.kotlin:mockito-kotlin:5.1.0"
+    
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
+    androidTestImplementation platform('androidx.compose:compose-bom:2023.10.01')
+    androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
+    androidTestImplementation "androidx.room:room-testing:$room_version"
+    
+    debugImplementation 'androidx.compose.ui:ui-tooling'
+    debugImplementation 'androidx.compose.ui:ui-test-manifest'
+}
+
+kapt {
+    correctErrorTypes true
+}
+```
+
+---
+
+## 3. تحسين GeneticAlgorithmEngine
+
+### utils/algorithms/GeneticAlgorithmEngine.kt (النسخة المحسّنة)
+
+```kotlin
+package com.smartschedule.utils.algorithms
+
+import com.smartschedule.data.database.entities.*
+import com.smartschedule.data.local.PreferencesManager
+import com.smartschedule.data.repository.mappers.LessonMapper
+import com.smartschedule.domain.models.FitnessWeights
+import com.smartschedule.domain.models.Timetable as DomainTimetable
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import timber.log.Timber
+import java.util.*
+import kotlin.math.max
+import kotlin.random.Random
+
+/**
+ * محرك الخوارزمية الجينية المتقدم لإنشاء الجداول الدراسية
+ * 
+ * يستخدم تقنيات متقدمة:
+ * - Tournament Selection للاختيار
+ * - Uniform Crossover للتهجين
+ * - Adaptive Mutation Rate للتحور التكيفي
+ * - Elitism للحفاظ على أفضل الحلول
+ * - Fitness Caching لتحسين الأداء
+ * 
+ * @property preferencesManager لجلب أوزان اللياقة المخصصة
+ */
+class GeneticAlgorithmEngine @Inject constructor(
+    private val preferencesManager: PreferencesManager
+) {
+    // معاملات الخوارزمية الجينية
+    private companion object {
+        const val POPULATION_SIZE = 80
+        const val MAX_GENERATIONS = 500
+        const val INITIAL_MUTATION_RATE = 0.02
+        const val CROSSOVER_RATE = 0.85
+        const val TOURNAMENT_SIZE = 5
+        const val ELITISM_RATE = 0.08
+        const val PERIODS_PER_DAY = 8
+        const val DAYS_PER_WEEK = 6
+        const val STAGNATION_THRESHOLD = 30
+        const val HIGH_STAGNATION_THRESHOLD = 50
+        const val TARGET_FITNESS = 0.985
+        const val CACHE_CLEAR_INTERVAL = 50
+    }
+
+    // حالة الخوارزمية
+    private var mutationRate = INITIAL_MUTATION_RATE
+    private val cancelMutex = Mutex()
+    private var cancelled = false
+    private val fitnessCache = mutableMapOf<String, Double>()
+
+    // تدفق التقدم
+    private val _progress = MutableStateFlow(GenerationProgress())
+    val progress: StateFlow<GenerationProgress> = _progress.asStateFlow()
+
+    /**
+     * إلغاء عملية التوليد
+     */
+    suspend fun cancel() = cancelMutex.withLock { 
+        cancelled = true 
+        Timber.d("Generation cancelled by user")
+    }
+
+    /**
+     * التحقق من حالة الإلغاء
+     */
+    private suspend fun isCancelled(): Boolean = cancelMutex.withLock { cancelled }
+
+    /**
+     * إعادة تعيين الحالة
+     */
+    private fun reset() {
+        cancelled = false
+        fitnessCache.clear()
+        mutationRate = INITIAL_MUTATION_RATE
+        Timber.d("Engine reset completed")
+    }
+
+    /**
+     * جلب أوزان اللياقة الحالية
+     */
+    private suspend fun getCurrentWeights(): FitnessWeights {
+        return preferencesManager.fitnessWeights.first()
+    }
+
+    /**
+     * الدالة الرئيسية لتوليد الجدول الدراسي
+     * 
+     * @param subjects قائمة المواد الدراسية
+     * @param teachers قائمة المدرسين
+     * @param classes قائمة الفصول
+     * @param rooms قائمة القاعات
+     * @return جدول دراسي محسّن أو null في حالة الفشل
+     */
+    suspend fun generate(
+        subjects: List<Subject>,
+        teachers: List<Teacher>,
+        classes: List<SchoolClass>,
+        rooms: List<Room>
+    ): DomainTimetable? = withContext(Dispatchers.Default) {
+        Timber.d("Starting generation with: ${subjects.size} subjects, ${teachers.size} teachers, ${classes.size} classes, ${rooms.size} rooms")
+        
+        reset()
+        updateProgress(currentStep = "جاري تحضير البيانات...")
+
+        // التحقق من البيانات الأساسية
+        if (!validateInputData(subjects, teachers, classes, rooms)) {
+            updateProgress(isCompleted = true, currentStep = "بيانات غير كافية")
+            return@withContext null
+        }
+
+        var population = createInitialPopulation(subjects, teachers, classes, rooms)
+        var bestTimetable: DomainTimetable? = null
+        var bestFitnessEver = Double.MIN_VALUE
+        var stagnationCounter = 0
+
+        // حلقة التطور الرئيسية
+        for (generation in 1..MAX_GENERATIONS) {
+            if (isCancelled()) {
+                updateProgress(isCompleted = true, currentStep = "تم الإلغاء")
+                return@withContext bestTimetable
+            }
+
+            updateProgress(
+                currentGeneration = generation,
+                maxGenerations = MAX_GENERATIONS,
+                currentStep = "جيل $generation: تقييم اللياقة..."
+            )
+
+            // تقييم اللياقة بالتوازي
+            val evaluated = evaluatePopulationParallel(
+                population, subjects, teachers, classes, rooms
+            )
+
+            // تحديث أفضل حل
+            val currentBest = evaluated.maxByOrNull { it.fitnessScore }
+            if (currentBest != null && currentBest.fitnessScore > bestFitnessEver + 1e-9) {
+                bestTimetable = currentBest.copy()
+                bestFitnessEver = currentBest.fitnessScore
+                stagnationCounter = 0
+                Timber.d("New best fitness: $bestFitnessEver at generation $generation")
+            } else {
+                stagnationCounter++
+            }
+
+            updateProgress(
+                currentGeneration = generation,
+                bestFitness = bestFitnessEver,
+                currentStep = "أفضل لياقة: ${String.format("%.2f%%", bestFitnessEver * 100)}"
+            )
+
+            // إنهاء مبكر للحلول عالية الجودة
+            if (bestFitnessEver >= TARGET_FITNESS) {
+                updateProgress(isCompleted = true, currentStep = "تم العثور على حل ممتاز!")
+                Timber.i("High quality solution found: $bestFitnessEver")
+                return@withContext bestTimetable
+            }
+
+            // التكيف مع الركود
+            adaptMutationRate(stagnationCounter)
+
+            // إنشاء الجيل التالي
+            population = createNextGeneration(evaluated, subjects, teachers, classes, rooms)
+
+            // تنظيف ذاكرة التخزين المؤقت دورياً
+            if (generation % CACHE_CLEAR_INTERVAL == 0) {
+                fitnessCache.clear()
+                Timber.d("Cache cleared at generation $generation")
+            }
+        }
+
+        updateProgress(isCompleted = true, currentStep = "اكتمل التوليد")
+        Timber.i("Generation completed. Best fitness: $bestFitnessEver")
+        
+        return@withContext bestTimetable ?: population.maxByOrNull { it.fitnessScore }?.copy()
+    }
+
+    /**
+     * التحقق من صحة البيانات المدخلة
+     */
+    private fun validateInputData(
+        subjects: List<Subject>,
+        teachers: List<Teacher>,
+        classes: List<SchoolClass>,
+        rooms: List<Room>
+    ): Boolean {
+        return subjects.isNotEmpty() && 
+               teachers.isNotEmpty() && 
+               classes.isNotEmpty() && 
+               rooms.isNotEmpty()
+    }
+
+    /**
+     * تحديث حالة التقدم
+     */
+    private fun updateProgress(
+        currentGeneration: Int = _progress.value.currentGeneration,
+        maxGenerations: Int = _progress.value.maxGenerations,
+        bestFitness: Double = _progress.value.bestFitness,
+        currentStep: String = _progress.value.currentStep,
+        isCompleted: Boolean = _progress.value.isCompleted
+    ) {
+        _progress.value = GenerationProgress(
+            currentGeneration = currentGeneration,
+            maxGenerations = maxGenerations,
+            bestFitness = bestFitness,
+            currentStep = currentStep,
+            isCompleted = isCompleted
+        )
+    }
+
+    /**
+     * تكييف معدل التحور بناءً على الركود
+     */
+    private fun adaptMutationRate(stagnationCounter: Int) {
+        mutationRate = when {
+            stagnationCounter > HIGH_STAGNATION_THRESHOLD -> 
+                (mutationRate + 0.02).coerceAtMost(0.25)
+            stagnationCounter > STAGNATION_THRESHOLD -> 
+                (mutationRate + 0.01).coerceAtMost(0.15)
+            else -> INITIAL_MUTATION_RATE
+        }
+    }
+
+    /**
+     * إنشاء مجموعة أولية من الجداول
+     */
+    private fun createInitialPopulation(
+        subjects: List<Subject>,
+        teachers: List<Teacher>,
+        classes: List<SchoolClass>,
+        rooms: List<Room>
+    ): MutableList<DomainTimetable> {
+        Timber.d("Creating initial population of size $POPULATION_SIZE")
+        return MutableList(POPULATION_SIZE) {
+            createRandomTimetable(subjects, teachers, classes, rooms)
+        }
+    }
+
+    /**
+     * إنشاء جدول عشوائي مع تجنب التعارضات الأساسية
+     */
+    private fun createRandomTimetable(
+        subjects: List<Subject>,
+        teachers: List<Teacher>,
+        classes: List<SchoolClass>,
+        rooms: List<Room>
+    ): DomainTimetable {
+        val lessons = mutableListOf<LessonEntity>()
+        val rand = Random(System.nanoTime())
+        
+        // تخطيط المدرسين حسب المواد
+        val teachersBySubject = subjects.associate { subject ->
+            subject.id to teachers.filter { it.subjects.contains(subject.id) }.map { it.id }
+        }
+
+        // تتبع الحجوزات
+        val teacherBookings = mutableMapOf<String, MutableSet<Pair<Int, Int>>>()
+        val roomBookings = mutableMapOf<String, MutableSet<Pair<Int, Int>>>()
+        val classBookings = mutableMapOf<String, MutableSet<Pair<Int, Int>>>()
+
+        // إنشاء حصص لكل فصل
+        for (schoolClass in classes) {
+            for (day in 1..DAYS_PER_WEEK) {
+                for (period in 1..PERIODS_PER_DAY) {
+                    val subject = subjects.random(rand)
+                    
+                    // اختيار مدرس مناسب
+                    val availableTeachers = teachersBySubject[subject.id]?.filter {
+                        !isBooked(teacherBookings, it, day, period)
+                    } ?: emptyList()
+                    
+                    val teacherId = availableTeachers.randomOrNull(rand) 
+                        ?: teachers.random(rand).id
+
+                    // اختيار قاعة مناسبة
+                    val suitableRooms = rooms.filter { room ->
+                        room.capacity >= schoolClass.studentsCount &&
+                        !isBooked(roomBookings, room.id, day, period)
+                    }
+                    
+                    val roomId = suitableRooms.randomOrNull(rand)?.id 
+                        ?: rooms.random(rand).id
+
+                    // تسجيل الحجوزات
+                    bookSlot(teacherBookings, teacherId, day, period)
+                    bookSlot(roomBookings, roomId, day, period)
+                    bookSlot(classBookings, schoolClass.id, day, period)
+
+                    lessons.add(
+                        LessonEntity(
+                            id = "L_${UUID.randomUUID()}",
+                            subjectId = subject.id,
+                            teacherId = teacherId,
+                            classId = schoolClass.id,
+                            roomId = roomId,
+                            dayOfWeek = day,
+                            period = period
+                        )
+                    )
+                }
+            }
+        }
+
+        val domainLessons = lessons.map { LessonMapper.toDomain(it) }.toMutableList()
+        return DomainTimetable(
+            id = "T_${UUID.randomUUID()}",
+            lessons = domainLessons
+        )
+    }
+
+    /**
+     * التحقق من حجز موعد
+     */
+    private fun isBooked(
+        bookings: Map<String, Set<Pair<Int, Int>>>,
+        id: String,
+        day: Int,
+        period: Int
+    ): Boolean {
+        return bookings[id]?.contains(day to period) ?: false
+    }
+
+    /**
+     * حجز موعد
+     */
+    private fun bookSlot(
+        bookings: MutableMap<String, MutableSet<Pair<Int, Int>>>,
+        id: String,
+        day: Int,
+        period: Int
+    ) {
+        bookings.getOrPut(id) { mutableSetOf() }.add(day to period)
+    }
+
+    /**
+     * تقييم اللياقة بشكل متوازي
+     */
+    private suspend fun evaluatePopulationParallel(
+        population: List<DomainTimetable>,
+        subjects: List<Subject>,
+        teachers: List<Teacher>,
+        classes: List<SchoolClass>,
+        rooms: List<Room>
+    ): List<DomainTimetable> = coroutineScope {
+        population.map { timetable ->
+            async {
+                timetable.apply {
+                    fitnessScore = calculateFitnessWithCaching(
+                        this, subjects, teachers, classes, rooms
+                    )
+                }
+            }
+        }.awaitAll()
+    }
+
+    /**
+     * حساب اللياقة مع التخزين المؤقت
+     */
+    private suspend fun calculateFitnessWithCaching(
+        timetable: DomainTimetable,
+        subjects: List<Subject>,
+        teachers: List<Teacher>,
+        classes: List<SchoolClass>,
+        rooms: List<Room>
+    ): Double {
+        val cacheKey = generateCacheKey(timetable)
+        
+        return fitnessCache.getOrPut(cacheKey) {
+            calculateFitness(timetable, subjects, teachers, classes, rooms)
+        }
+    }
+
+    /**
+     * توليد مفتاح التخزين المؤقت
+     */
+    private fun generateCacheKey(timetable: DomainTimetable): String {
+        return timetable.lessons.joinToString("|") {
+            "${it.dayOfWeek}:${it.period}:${it.teacherId}:${it.roomId}:${it.classId}"
+        }
+    }
+
+    /**
+     * حساب اللياقة الكلية للجدول
+     * 
+     * يأخذ في الاعتبار:
+     * - القيود الصلبة (تعارضات المدرسين، الفصول، القاعات)
+     * - القيود الناعمة (توزيع الحصص، الفجوات، العبء)
+     * 
+     * @return قيمة بين 0 و 1 (1 = الأفضل)
+     */
+    private suspend fun calculateFitness(
+        timetable: DomainTimetable,
+        subjects: List<Subject>,
+        teachers: List<Teacher>,
+        classes: List<SchoolClass>,
+        rooms: List<Room>
+    ): Double {
+        if (timetable.lessons.isEmpty()) return 0.0
+
+        val weights = getCurrentWeights()
+        val lessons = timetable.lessons
+
+        // خرائط للبحث السريع
+        val teacherMap = teachers.associateBy { it.id }
+        val roomMap = rooms.associateBy { it.id }
+        val classMap = classes.associateBy { it.id }
+        val subjectMap = subjects.associateBy { it.id }
+
+        // حساب المقاييس
+        val metrics = FitnessMetrics(
+            teacherConflicts = calculateTeacherConflicts(lessons),
+            classConflicts = calculateClassConflicts(lessons),
+            roomConflicts = calculateRoomConflicts(lessons),
+            teacherSubjectMismatch = calculateTeacherSubjectMismatch(
+                lessons, teacherMap, subjectMap
+            ),
+            roomCapacityViolations = calculateRoomCapacityViolations(
+                lessons, roomMap, classMap
+            ),
+            distributionPenalty = calculateDistributionPenalty(lessons),
+            gapPenalty = calculateGapPenalty(lessons),
+            teacherLoadPenalty = calculateTeacherLoadPenalty(lessons, teacherMap),
+            roomUtilizationPenalty = calculateRoomUtilizationPenalty(lessons, roomMap)
+        )
+
+        // حساب العقوبات
+        val hardPenalty = calculateHardPenalty(metrics, weights)
+        val softPenalty = calculateSoftPenalty(metrics, weights)
+
+        // الدرجة النهائية
+        var score = 1.0 - (hardPenalty + softPenalty)
+        score = score.coerceIn(0.0, 1.0)
+
+        // تحديث معلومات الجدول
+        timetable.conflictCount = (
+            metrics.teacherConflicts + 
+            metrics.classConflicts + 
+            metrics.roomConflicts
+        ).toInt()
+        timetable.fitnessScore = score
+
+        return score
+    }
+
+    /**
+     * فئة لتخزين مقاييس اللياقة
+     */
+    private data class FitnessMetrics(
+        val teacherConflicts: Double,
+        val classConflicts: Double,
+        val roomConflicts: Double,
+        val teacherSubjectMismatch: Double,
+        val roomCapacityViolations: Double,
+        val distributionPenalty: Double,
+        val gapPenalty: Double,
+        val teacherLoadPenalty: Double,
+        val roomUtilizationPenalty: Double
+    )
+
+    /**
+     * حساب العقوبات الصلبة
+     */
+    private fun calculateHardPenalty(
+        metrics: FitnessMetrics,
+        weights: FitnessWeights
+    ): Double {
+        return (metrics.teacherConflicts * weights.teacherConflict) +
+               (metrics.classConflicts * weights.classConflict) +
+               (metrics.roomConflicts * weights.roomConflict) +
+               (metrics.teacherSubjectMismatch * weights.teacherSubjectMismatch) +
+               (metrics.roomCapacityViolations * weights.roomCapacityViolation)
+    }
+
+    /**
+     * حساب العقوبات الناعمة
+     */
+    private fun calculateSoftPenalty(
+        metrics: FitnessMetrics,
+        weights: FitnessWeights
+    ): Double {
+        return (metrics.distributionPenalty * weights.distributionPenalty) +
+               (metrics.gapPenalty * weights.gapPenalty) +
+               (metrics.teacherLoadPenalty * weights.teacherLoadPenalty) +
+               (metrics.roomUtilizationPenalty * weights.roomUtilizationPenalty)
+    }
+
+    // دوال حساب المقاييس الفردية
+    
+    private fun calculateTeacherConflicts(
+        lessons: List<com.smartschedule.domain.models.Lesson>
+    ): Double {
+        return lessons
+            .groupBy { "${it.teacherId}_${it.dayOfWeek}_${it.period}" }
+            .values
+            .sumOf { group -> max(0, group.size - 1).toDouble() }
+    }
+
+    private fun calculateClassConflicts(
+        lessons: List<com.smartschedule.domain.models.Lesson>
+    ): Double {
+        return lessons
+            .groupBy { "${it.classId}_${it.dayOfWeek}_${it.period}" }
+            .values
+            .sumOf { group -> max(0, group.size - 1).toDouble() }
+    }
+
+    private fun calculateRoomConflicts(
+        lessons: List<com.smartschedule.domain.models.Lesson>
+    ): Double {
+        return lessons
+            .groupBy { "${it.roomId}_${it.dayOfWeek}_${it.period}" }
+            .values
+            .sumOf { group -> max(0, group.size - 1).toDouble() }
+    }
+
+    private fun calculateTeacherSubjectMismatch(
+        lessons: List<com.smartschedule.domain.models.Lesson>,
+        teacherMap: Map<String, Teacher>,
+        subjectMap: Map<String, Subject>
+    ): Double {
+        var mismatches = 0.0
+        lessons.forEach { lesson ->
+            val teacher = lesson.teacherId?.let { teacherMap[it] }
+            val subjectId = lesson.subjectId
+            
+            if (teacher != null && subjectId != null) {
+                if (!teacher.subjects.contains(subjectId)) {
+                    mismatches += 1.0
+                }
+            }
+        }
+        return mismatches
+    }
+
+    private fun calculateRoomCapacityViolations(
+        lessons: List<com.smartschedule.domain.models.Lesson>,
+        roomMap: Map<String, Room>,
+        classMap: Map<String, SchoolClass>
+    ): Double {
+        var violations = 0.0
+        lessons.forEach { lesson ->
+            val room = lesson.roomId?.let { roomMap[it] }
+            val schoolClass = lesson.classId.let { classMap[it] }
+            
+            if (room != null && schoolClass != null) {
+                if (room.capacity < schoolClass.studentsCount) {
+                    violations += 1.0
+                }
+            }
+        }
+        return violations
+    }
+
+    private fun calculateDistributionPenalty(
+        lessons: List<com.smartschedule.domain.models.Lesson>
+    ): Double {
+        val classSubjectDistribution = lessons
+            .groupBy { "${it.classId}_${it.subjectId}" }
+            .mapValues { (_, subjectLessons) ->
+                val daysUsed = subjectLessons.map { it.dayOfWeek }.distinct().size
+                val totalLessons = subjectLessons.size
+                
+                if (totalLessons <= 1) {
+                    0.0
+                } else {
+                    val idealDistribution = minOf(totalLessons, DAYS_PER_WEEK)
+                    (idealDistribution - daysUsed).toDouble() / idealDistribution
+                }
+            }
+        
+        return if (classSubjectDistribution.isEmpty()) {
+            0.0
+        } else {
+            classSubjectDistribution.values.average()
+        }
+    }
+
+    private fun calculateGapPenalty(
+        lessons: List<com.smartschedule.domain.models.Lesson>
+    ): Double {
+        var totalGaps = 0
+        val grouped = lessons.groupBy { "${it.classId}_${it.dayOfWeek}" }
+        
+        grouped.forEach { (_, dayLessons) ->
+            val periods = dayLessons.map { it.period }.sorted()
+            for (i in 0 until periods.size - 1) {
+                val gap = periods[i + 1] - periods[i] - 1
+                if (gap > 0) totalGaps += gap
+            }
+        }
+        
+        return if (lessons.isEmpty()) 0.0 else totalGaps.toDouble() / lessons.size
+    }
+
+    private fun calculateTeacherLoadPenalty(
+        lessons: List<com.smartschedule.domain.models.Lesson>,
+        teacherMap: Map<String, Teacher>
+    ): Double {
+        var penalty = 0.0
+        val teacherLoad = lessons.groupingBy { it.teacherId }.eachCount()
+        
+        teacherLoad.forEach { (teacherId, load) ->
+            val teacher = teacherId?.let { teacherMap[it] }
+            if (teacher != null) {
+                val maxLoad = teacher.maxHoursPerWeek
+                if (load > maxLoad) {
+                    penalty += (load - maxLoad).toDouble() / maxLoad
+                }
+            }
+        }
+        
+        return penalty / teacherMap.size.coerceAtLeast(1)
+    }
+
+    private fun calculateRoomUtilizationPenalty(
+        lessons: List<com.smartschedule.domain.models.Lesson>,
+        roomMap: Map<String, Room>
+    ): Double {
+        val roomUsage = lessons.groupingBy { it.roomId }.eachCount()
+        val totalPossibleSlots = DAYS_PER_WEEK * PERIODS_PER_DAY
+        var penalty = 0.0
+        
+        roomMap.keys.forEach { roomId ->
+            val usage = roomUsage[roomId] ?: 0
+            val utilization = usage.toDouble() / totalPossibleSlots
+            
+            if (utilization < 0.2) {
+                penalty += (0.2 - utilization)
+            }
+        }
+        
+        return penalty / roomMap.size.coerceAtLeast(1)
+    }
+
+    /**
+     * إنشاء الجيل التالي من خلال الاختيار والتهجين والتحور
+     */
+    private fun createNextGeneration(
+        population: List<DomainTimetable>,
+        subjects: List<Subject>,
+        teachers: List<Teacher>,
+        classes: List<SchoolClass>,
+        rooms: List<Room>
+    ): MutableList<DomainTimetable> {
+        val nextGen = mutableListOf<DomainTimetable>()
+        val eliteCount = max(1, (POPULATION_SIZE * ELITISM_RATE).toInt())
+        
+        // النخبوية: الحفاظ على أفضل الأفراد
+        val sorted = population.sortedByDescending { it.fitnessScore }
+        nextGen.addAll(sorted.take(eliteCount).map { it.copy() })
+
+        // إنشاء باقي المجموعة
+        while (nextGen.size < POPULATION_SIZE) {
+            if (Random.nextDouble() < CROSSOVER_RATE) {
+                val parent1 = tournamentSelection(population)
+                val parent2 = tournamentSelection(population)
+                val child = crossover(parent1, parent2)
+                mutate(child, subjects, teachers, classes, rooms)
+                nextGen.add(child)
+            } else {
+                val individual = tournamentSelection(population).copy()
+                mutate(individual, subjects, teachers, classes, rooms)
+                nextGen.add(individual)
+            }
+        }
+        
+        return nextGen
+    }
+
+    /**
+     * اختيار البطولة: اختيار أفضل فرد من عينة عشوائية
+     */
+    private fun tournamentSelection(population: List<DomainTimetable>): DomainTimetable {
+        return population
+            .shuffled()
+            .take(TOURNAMENT_SIZE)
+            .maxByOrNull { it.fitnessScore }!!
+            .copy()
+    }
+
+    /**
+     * التهجين الموحد: دمج جينات الوالدين بشكل عشوائي
+     */
+    private fun crossover(
+        parent1: DomainTimetable,
+        parent2: DomainTimetable
+    ): DomainTimetable {
+        val childLessons = mutableListOf<LessonEntity>()
+        val rand = Random(System.nanoTime())
+        
+        val minSize = minOf(parent1.lessons.size, parent2.lessons.size)
+        
+        for (i in 0 until minSize) {
+            val source = if (rand.nextDouble() < 0.5) {
+                parent2.lessons[i]
+            } else {
+                parent1.lessons[i]
+            }
+            
+            childLessons.add(
+                LessonMapper.toEntity(source.copy(id = "L_${UUID.randomUUID()}"))
+            )
+        }
+
+        val domainChildLessons = childLessons.map { 
+            LessonMapper.toDomain(it) 
+        }.toMutableList()
+        
+        return DomainTimetable(
+            id = "T_${UUID.randomUUID()}",
+            lessons = domainChildLessons
+        )
+    }
+
+    /**
+     * التحور: تطبيق تغييرات عشوائية على الجدول
+     * 
+     * أنواع التحور:
+     * 1. تبديل المواعيد
+     * 2. تغيير المدرس
+     * 3. تغيير القاعة
+     * 4. التحرك في الوقت
+     */
+    private fun mutate(
+        timetable: DomainTimetable,
+        subjects: List<Subject>,
+        teachers: List<Teacher>,
+        classes: List<SchoolClass>,
+        rooms: List<Room>
+    ) {
+        if (timetable.lessons.isEmpty()) return
+        
+        val rand = Random(System.nanoTime())
+        val teachersBySubject = subjects.associate { s ->
+            s.id to teachers.filter { it.subjects.contains(s.id) }.map { it.id }
+        }
+        
+        val mutations = (timetable.lessons.size * mutationRate)
+            .toInt()
+            .coerceAtLeast(1)
+        
+        repeat(mutations) {
+            if (rand.nextDouble() < mutationRate) {
+                val lessonIndex = rand.nextInt(timetable.lessons.size)
+                val lesson = timetable.lessons[lessonIndex]
+                
+                when (rand.nextInt(4)) {
+                    0 -> mutateSwapTimeslot(timetable, lessonIndex, rand)
+                    1 -> mutateChangeTeacher(lesson, teachersBySubject, rand)
+                    2 -> mutateChangeRoom(lesson, classes, rooms, rand)
+                    3 -> mutateTimeShift(lesson, rand)
+                }
+            }
+        }
+    }
+
+    /**
+     * تبديل المواعيد بين حصتين من نفس الفصل
+     */
+    private fun mutateSwapTimeslot(
+        timetable: DomainTimetable,
+        lessonIndex: Int,
+        rand: Random
+    ) {
+        val lesson = timetable.lessons[lessonIndex]
+        val otherIndex = rand.nextInt(timetable.lessons.size)
+        val other = timetable.lessons[otherIndex]
+        
+        if (lesson.classId == other.classId) {
+            val tempDay = lesson.dayOfWeek
+            val tempPeriod = lesson.period
+            lesson.dayOfWeek = other.dayOfWeek
+            lesson.period = other.period
+            other.dayOfWeek = tempDay
+            other.period = tempPeriod
+        }
+    }
+
+    /**
+     * تغيير المدرس لمدرس آخر مؤهل
+     */
+    private fun mutateChangeTeacher(
+        lesson: com.smartschedule.domain.models.Lesson,
+        teachersBySubject: Map<String, List<String>>,
+        rand: Random
+    ) {
+        val possibleTeachers = teachersBySubject[lesson.subjectId].orEmpty()
+        if (possibleTeachers.isNotEmpty()) {
+            lesson.teacherId = possibleTeachers[rand.nextInt(possibleTeachers.size)]
+        }
+    }
+
+    /**
+     * تغيير القاعة لقاعة مناسبة أخرى
+     */
+    private fun mutateChangeRoom(
+        lesson: com.smartschedule.domain.models.Lesson,
+        classes: List<SchoolClass>,
+        rooms: List<Room>,
+        rand: Random
+    ) {
+        val classSize = classes.find { it.id == lesson.classId }?.studentsCount ?: 0
+        val suitableRooms = rooms.filter { it.capacity >= classSize }
+        
+        if (suitableRooms.isNotEmpty()) {
+            lesson.roomId = suitableRooms[rand.nextInt(suitableRooms.size)].id
+        }
+    }
+
+    /**
+     * تحريك الحصة في الوقت بشكل طفيف
+     */
+    private fun mutateTimeShift(
+        lesson: com.smartschedule.domain.models.Lesson,
+        rand: Random
+    ) {
+        lesson.period = (lesson.period + rand.nextInt(3) - 1)
+            .coerceIn(1, PERIODS_PER_DAY)
+        lesson.dayOfWeek = (lesson.dayOfWeek + rand.nextInt(3) - 1)
+            .coerceIn(1, DAYS_PER_WEEK)
+    }
+}
+
+/**
+ * بيانات تقدم عملية التوليد
+ */
+data class GenerationProgress(
+    val currentGeneration: Int = 0,
+    val maxGenerations: Int = 0,
+    val bestFitness: Double = 0.0,
+    val currentStep: String = "",
+    val isCompleted: Boolean = false
+)
+```
+
+---
+
+## 4. التوثيق الشامل (Documentation)
+
+### README.md (الرئيسي)
+
+```markdown
+# SmartSchedule - نظام الجدولة الذكي
+
+<div dir="rtl">
+
+## نظرة عامة
+
+SmartSchedule هو تطبيق أندرويد متقدم لإنشاء الجداول الدراسية باستخدام خوارزميات جينية متطورة. يوفر التطبيق حلولاً ذكية لتوزيع الحصص الدراسية مع مراعاة جميع القيود والمتطلبات.
+
+## المميزات الرئيسية
+
+### 🧬 خوارزميات متقدمة
+- خوارزمية جينية محسّنة مع معدل تحور تكيفي
+- دعم التهجين الموحد والنخبوية
+- نظام تخزين مؤقت للياقة لتحسين الأداء
+- خوارزمية هجينة تجمع بين الطرق التطورية والبحث المحلي
+
+### 📊 إدارة شاملة
+- إدارة المواد الدراسية مع الألوان المخصصة
+- إدارة المدرسين مع تخصيص المواد
+- إدارة الفصول الدراسية والقاعات
+- ربط المدرسين بالمواد المتخصصين فيها
+
+### ⚙️ تخصيص متقدم
+- نظام أوزان قابل للتخصيص لمعايير الجدولة
+- إعدادات مسبقة (متوازن، مركز على المدرسين، القاعات، الطلاب)
+- حفظ الإعدادات باستخدام DataStore
+
+### 📤 تصدير متعدد الصيغ
+- تصدير إلى PDF للطباعة
+- تصدير إلى Excel للتحرير
+- تصدير إلى CSV للبيانات
+
+### 🎨 واجهة مستخدم حديثة
+- تصميم Material Design 3
+- Jetpack Compose للواجهات
+- دعم الوضع الليلي
+- تجربة مستخدم سلسة
+
+## البنية التقنية
+
+### معمارية التطبيق
+```
+SmartSchedule/
+├── data/                    # طبقة البيانات
+│   ├── database/           # قاعدة بيانات Room
+│   │   ├── entities/       # الكيانات
+│   │   └── dao/            # واجهات الوصول
+│   ├── repository/         # المستودعات
+│   └── local/              # التخزين المحلي
+├── domain/                 # منطق الأعمال
+│   ├── models/            # نماذج النطاق
+│   ├── repository/        # واجهات المستودعات
+│   └── usecase/           # حالات الاستخدام
+├── presentation/          # واجهة المستخدم
+│   ├── ui/               # الشاشات
+│   ├── viewmodel/        # نماذج العرض
+│   └── navigation/       # التنقل
+└── utils/                # أدوات مساعدة
+    └── algorithms/       # الخوارزميات
+```
+
+### التقنيات المستخدمة
+
+#### Core
+- Kotlin 1.9.10
+- Coroutines للبرمجة غير المتزامنة
+- Flow للتدفقات التفاعلية
+
+#### UI
+- Jetpack Compose
+- Material Design 3
+- Navigation Compose
+
+#### Architecture
+- Clean Architecture
+- MVVM Pattern
+- Repository Pattern
+
+#### Dependency Injection
+- Hilt/Dagger
+
+#### Database
+- Room Database
+- DataStore Preferences
+
+#### Testing
+- JUnit
+- Coroutines Test
+- Turbine للـ Flow Testing
+
+## المتطلبات
+
+- Android Studio Hedgehog | 2023.1.1+
+- Kotlin 1.9.10+
+- Android SDK 24+
+- Gradle 8.2+
+
+## التثبيت والإعداد
+
+### 1. استنساخ المشروع
+```bash
+git clone https://github.com/yourusername/SmartSchedule.git
+cd SmartSchedule
+```
+
+### 2. فتح المشروع
+افتح المشروع في Android Studio
+
+### 3. Sync Gradle
+انتظر حتى يتم تحميل جميع Dependencies
+
+### 4. التشغيل
+قم بتوصيل جهاز أو محاكي وشغل التطبيق
+
+## دليل الاستخدام
+
+### الإعداد الأولي
+
+#### 1. إضافة المواد الدراسية
+```
+الصفحة الرئيسية > إدارة المواد > إضافة
+- اسم المادة: الرياضيات
+- الرمز المختصر: MATH
+- الساعات المعتمدة: 3
+- القسم: العلوم
+- اللون: #2196F3
+```
+
+#### 2. إضافة المدرسين
+```
+الصفحة الرئيسية > إدارة المدرسين > إضافة
+- الاسم: أحمد محمد
+- البريد: ahmad@school.com
+- الحد الأقصى للساعات: 20
+- المواد المتخصص بها: [اختر المواد]
+```
+
+#### 3. إضافة الفصول
+```
+الصفحة الرئيسية > إدارة الفصول > إضافة
+- اسم الفصل: الصف العاشر - أ
+- الصف: 10
+- القسم: أ
+- عدد الطلاب: 30
+```
+
+### إنشاء الجدول
+
+#### 1. بدء التوليد
+```
+الصفحة الرئيسية > إنشاء جدول > بدء الإنشاء
+```
+
+#### 2. مراقبة التقدم
+- رقم الجيل الحالي
+- أفضل لياقة محققة
+- الحالة الحالية
+
+#### 3. النتيجة
+عند الانتهاء، سيتم حفظ الجدول تلقائياً
+
+### تخصيص معايير الجدولة
+
+```
+الصفحة الرئيسية > إعدادات الجدولة
+```
+
+#### الأوزان المتاحة:
+- **صراعات المدرسين** (0.15): تجنب تدريس نفس المدرس في وقتين متزامنين
+- **صراعات الفصول** (0.15): تجنب حصتين لنفس الفصل في نفس الوقت
+- **صراعات القاعات** (0.15): تجنب استخدام نفس القاعة في وقتين متزامنين
+- **عدم التطابق** (0.12): تفضيل تدريس المدرس للمواد المتخصص بها
+- **السعة** (0.12): ضمان أن تكون القاعة مناسبة لعدد الطلاب
+- **التوزيع** (0.08): توزيع الحصص على أيام الأسبوع
+- **الفجوات** (0.06): تقليل الفترات الفارغة بين الحصص
+- **عبء المدرسين** (0.05): توزيع الحصص بشكل عادل
+- **استخدام القاعات** (0.04): تحسين استخدام القاعات
+
+#### الإعدادات المسبقة:
+1. **متوازن**: توازن بين جميع المعايير
+2. **مركز على المدرسين**: التركيز على راحة المدرسين
+3. **مركز على القاعات**: التركيز على الاستخدام الأمثل للقاعات
+4. **مركز على الطلاب**: التركيز على تجربة الطلاب
+
+### تصدير الجدول
+
+```
+عرض الجدول > أيقونة المشاركة > اختر الصيغة
+```
+
+#### الصيغ المتاحة:
+- **PDF**: للطباعة والمشاركة
+- **Excel**: للتحرير والتعديل
+- **CSV**: للتحليل والبيانات
+
+## الخوارزمية الجينية
+
+### المبادئ الأساسية
+
+#### 1. التمثيل (Representation)
+كل جدول دراسي هو "كروموسوم" يحتوي على قائمة من الحصص (الجينات).
+
+#### 2. اللياقة (Fitness)
+تُحسب اللياقة بناءً على:
+- **القيود الصلبة** (يجب تحقيقها):
+  - عدم تعارض المدرسين
+  - عدم تعارض الفصول
+  - عدم تعارض القاعات
+  
+- **القيود الناعمة** (يفضل تحقيقها):
+  - توزيع جيد للحصص
+  - تقليل الفجوات
+  - توازن عبء المدرسين
+
+#### 3. الاختيار (Selection)
+اختيار البطولة (Tournament Selection): اختيار أفضل فرد من عينة عشوائية.
+
+#### 4. التهجين (Crossover)
+التهجين الموحد (Uniform Crossover): دمج جينات الوالدين بشكل عشوائي.
+
+#### 5. التحور (Mutation)
+تطبيق تغييرات عشوائية:
+- تبديل المواعيد
+- تغيير المدرس
+- تغيير القاعة
+- التحرك في الوقت
+
+#### 6. النخبوية (Elitism)
+الحفاظ على أفضل 8% من المجموعة في كل جيل.
+
+### معاملات الخوارزمية
+
+```kotlin
+POPULATION_SIZE = 80           // حجم المجموعة
+MAX_GENERATIONS = 500          // الحد الأقصى للأجيال
+MUTATION_RATE = 0.02-0.25     // معدل التحور (تكيفي)
+CROSSOVER_RATE = 0.85         // معدل التهجين
+TOURNAMENT_SIZE = 5           // حجم عينة الاختيار
+ELITISM_RATE = 0.08          // نسبة النخبة
+```
+
+### تحسينات الأداء
+
+1. **التخزين المؤقت للياقة**: تجنب إعادة حساب اللياقة للجداول المتطابقة
+2. **التوازي**: تقييم اللياقة بشكل متوازي باستخدام Coroutines
+3. **معدل تحور تكيفي**: زيادة التحور عند الركود
+4. **إنهاء مبكر**: التوقف عند الوصول لحل ممتاز (98.5%+)
+
+## الاختبارات
+
+### تشغيل الاختبارات
+
+#### Unit Tests
+```bash
+./gradlew test
+```
+
+#### Instrumented Tests
+```bash
+./gradlew connectedAndroidTest
+```
+
+### التغطية
+```bash
+./gradlew jacocoTestReport
+```
+
+## المساهمة
+
+نرحب بالمساهمات! يرجى اتباع الخطوات التالية:
+
+1. Fork المشروع
+2. إنشاء فرع للميزة (`git checkout -b feature/AmazingFeature`)
+3. Commit التغييرات (`git commit -m 'Add some AmazingFeature'`)
+4. Push للفرع (`git push origin feature/AmazingFeature`)
+5. فتح Pull Request
+
+### معايير الكود
+- اتبع Kotlin Coding Conventions
+- أضف توثيقاً KDoc للدوال العامة
+- أضف اختبارات للميزات الجديدة
+
+## الترخيص
+
+هذا المشروع مرخص تحت رخصة MIT - انظر ملف [LICENSE](LICENSE) للتفاصيل.
+
+## الدعم
+
+للأسئلة والمشاكل، يرجى فتح Issue على GitHub.
+
+## الشكر والتقدير
+
+- فريق Jetpack Compose
+- مجتمع Kotlin
+- جميع المساهمين في المشروع
+
+---
+
+صُنع بـ ❤️ للتعليم الذكي
+
+</div>
+```
+
+### API_DOCUMENTATION.md
+
+```markdown
+# توثيق API الداخلي
+
+## نظرة عامة
+هذا التوثيق يشرح الواجهات البرمجية الداخلية للتطبيق.
+
+## Repository Layer
+
+### TimetableRepository
+
+```kotlin
+interface TimetableRepository {
+    // Flow operations - للتحديثات الفورية
+    fun getAllSubjects(): Flow<List<Subject>>
+    fun getAllTeachers(): Flow<List<Teacher>>
+    fun getAllClasses(): Flow<List<SchoolClass>>
+    fun getAllRooms(): Flow<List<Room>>
+    
+    // Sync operations - للخوارزميات
+    suspend fun getAllSubjectsSync(): List<Subject>
+    suspend fun getAllTeachersSync(): List<Teacher>
+    
+    // CRUD operations
+    suspend fun insertSubject(subject: Subject)
+    suspend fun updateSubject(subject: Subject)
+    suspend fun deleteSubject(subject: Subject)
+    
+    // Timetable operations
+    suspend fun saveTimetable(timetable: Timetable)
+    suspend fun getCurrentTimetable(): Timetable?
+}
+```
+
+## Use Cases
+
+### GenerateTimetableUseCase
+
+```kotlin
+class GenerateTimetableUseCase @Inject constructor(
+    private val repository: TimetableRepository,
+    private val engine: GeneticAlgorithmEngine
+) {
+    /**
+     * توليد جدول دراسي جديد
+     * @return Result<Timetable> نجاح أو فشل مع رسالة
+     */
+    suspend fun execute(): Result<Timetable>
+}
+```
+
+### ExportTimetableUseCase
+
+```kotlin
+class ExportTimetableUseCase @Inject constructor() {
+    /**
+     * تصدير الجدول بصيغة محددة
+     * @param context سياق التطبيق
+     * @param timetable الجدول المراد تصديره
+     * @param className اسم الفصل
+     * @param format صيغة التصدير
+     * @return File? الملف المصدّر أو null
+     */
+    suspend fun exportTimetable(
+        context: Context,
+        timetable: Timetable,
+        className: String,
+        format: ExportFormat
+    ): File?
+}
+```
+
+## Genetic Algorithm
+
+### GeneticAlgorithmEngine
+
+```kotlin
+class GeneticAlgorithmEngine @Inject constructor(
+    private val preferencesManager: PreferencesManager
+) {
+    /**
+     * توليد جدول باستخدام الخوارزمية الجينية
+     * @return DomainTimetable? الجدول المولّد أو null
+     */
+    suspend fun generate(
+        subjects: List<Subject>,
+        teachers: List<Teacher>,
+        classes: List<SchoolClass>,
+        rooms: List<Room>
+    ): DomainTimetable?
+    
+    /**
+     * إلغاء عملية التوليد
+     */
+    suspend fun cancel()
+    
+    /**
+     * تدفق تقدم العملية
+     */
+    val progress: StateFlow<GenerationProgress>
+}
+```
+
+## ViewModels
+
+### GenerateViewModel
+
+```kotlin
+@HiltViewModel
+class GenerateViewModel @Inject constructor(
+    private val generateUseCase: GenerateTimetableUseCase,
+    private val engine: GeneticAlgorithmEngine
+) : ViewModel() {
+    val uiState: StateFlow<GenerateUiState>
+    
+    fun startGeneration()
+    fun cancelGeneration()
+    fun dismissSuccessDialog()
+    fun dismissError()
+}
+```
+
+## Data Models
+
+### Domain Models
+
+```kotlin
+data class Timetable(
+    val id: String,
+    val lessons: MutableList<Lesson>,
+    var fitnessScore: Double,
+    var conflictCount: Int
+)
+
+data class FitnessWeights(
+    val teacherConflict: Double = 0.15,
+    val classConflict: Double = 0.15,
+    // ... المزيد من الأوزان
+)
+```
+
+### Database Entities
+
+```kotlin
+@Entity(tableName = "subjects")
+data class Subject(
+    @PrimaryKey val id: String,
+    val name: String,
+    val shortName: String,
+    val color: String,
+    val credits: Int
+)
+```
+
+---

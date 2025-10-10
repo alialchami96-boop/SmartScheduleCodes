@@ -1,0 +1,959 @@
+```kotlin
+=== file: app/src/main/java/com/smartschedule/domain/models/FitnessWeights.kt ===
+package com.smartschedule.domain.models
+
+data class FitnessWeights(
+    val teacherConflict: Double = 0.15,
+    val classConflict: Double = 0.15,
+    val roomConflict: Double = 0.15,
+    val teacherSubjectMismatch: Double = 0.12,
+    val roomCapacityViolation: Double = 0.12,
+    val distributionPenalty: Double = 0.08,
+    val gapPenalty: Double = 0.06,
+    val teacherLoadPenalty: Double = 0.05,
+    val roomUtilizationPenalty: Double = 0.04
+) {
+    fun validate(): Boolean {
+        val total = teacherConflict + classConflict + roomConflict + 
+                   teacherSubjectMismatch + roomCapacityViolation +
+                   distributionPenalty + gapPenalty + teacherLoadPenalty + roomUtilizationPenalty
+        return total in 0.9..1.1
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/presentation/ui/screens/FitnessWeightsScreen.kt ===
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.smartschedule.domain.models.FitnessWeights
+import com.smartschedule.presentation.viewmodel.FitnessWeightsViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FitnessWeightsScreen(
+    navController: NavController,
+    viewModel: FitnessWeightsViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("إعدادات أوزان الجدولة") },
+                navigationIcon = {
+                    IconButton(onClick = { navController.navigateUp() }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "رجوع")
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = { viewModel.saveWeights() },
+                        enabled = uiState.weights.validate()
+                    ) {
+                        Icon(Icons.Default.Save, contentDescription = "حفظ")
+                    }
+                }
+            )
+        }
+    ) { paddingValues ->
+        LazyColumn(
+            modifier = Modifier
+                .padding(paddingValues)
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                Text(
+                    text = "ضبط أوزان معايير الجدولة",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "مجموع الأوزان يجب أن يكون قريباً من 1.0",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            item { WeightSlider("صراعات المدرسين", uiState.weights.teacherConflict) { 
+                viewModel.updateWeights(uiState.weights.copy(teacherConflict = it)) 
+            }}
+
+            item { WeightSlider("صراعات الفصول", uiState.weights.classConflict) { 
+                viewModel.updateWeights(uiState.weights.copy(classConflict = it)) 
+            }}
+
+            item { WeightSlider("صراعات القاعات", uiState.weights.roomConflict) { 
+                viewModel.updateWeights(uiState.weights.copy(roomConflict = it)) 
+            }}
+
+            item { WeightSlider("عدم تطابق المدرس مع المادة", uiState.weights.teacherSubjectMismatch) { 
+                viewModel.updateWeights(uiState.weights.copy(teacherSubjectMismatch = it)) 
+            }}
+
+            item { WeightSlider("تجاوز سعة القاعة", uiState.weights.roomCapacityViolation) { 
+                viewModel.updateWeights(uiState.weights.copy(roomCapacityViolation = it)) 
+            }}
+
+            item { WeightSlider("توزيع الحصص", uiState.weights.distributionPenalty) { 
+                viewModel.updateWeights(uiState.weights.copy(distributionPenalty = it)) 
+            }}
+
+            item { WeightSlider("الفجوات بين الحصص", uiState.weights.gapPenalty) { 
+                viewModel.updateWeights(uiState.weights.copy(gapPenalty = it)) 
+            }}
+
+            item { WeightSlider("عبء العمل على المدرسين", uiState.weights.teacherLoadPenalty) { 
+                viewModel.updateWeights(uiState.weights.copy(teacherLoadPenalty = it)) 
+            }}
+
+            item { WeightSlider("استخدام القاعات", uiState.weights.roomUtilizationPenalty) { 
+                viewModel.updateWeights(uiState.weights.copy(roomUtilizationPenalty = it)) 
+            }}
+
+            item {
+                val total = uiState.weights.teacherConflict + uiState.weights.classConflict +
+                           uiState.weights.roomConflict + uiState.weights.teacherSubjectMismatch +
+                           uiState.weights.roomCapacityViolation + uiState.weights.distributionPenalty +
+                           uiState.weights.gapPenalty + uiState.weights.teacherLoadPenalty +
+                           uiState.weights.roomUtilizationPenalty
+
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (uiState.weights.validate()) 
+                            MaterialTheme.colorScheme.primaryContainer 
+                        else 
+                            MaterialTheme.colorScheme.errorContainer
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "المجموع: ${String.format("%.2f", total)}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (uiState.weights.validate()) 
+                                MaterialTheme.colorScheme.onPrimaryContainer 
+                            else 
+                                MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        if (!uiState.weights.validate()) {
+                            Text(
+                                text = "المجموع خارج النطاق المثالي (0.9 - 1.1)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (uiState.showSaveSuccess) {
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissSaveSuccess() },
+            title = { Text("تم الحفظ") },
+            text = { Text("تم حفظ الإعدادات بنجاح") },
+            confirmButton = {
+                Button(onClick = { 
+                    viewModel.dismissSaveSuccess()
+                    navController.navigateUp()
+                }) {
+                    Text("موافق")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun WeightSlider(
+    title: String,
+    value: Double,
+    onValueChange: (Double) -> Unit
+) {
+    Card {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = String.format("%.2f", value),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.width(40.dp)
+                )
+                Spacer(modifier = Modifier.width(16.dp))
+                Slider(
+                    value = value.toFloat(),
+                    onValueChange = { onValueChange(it.toDouble()) },
+                    valueRange = 0f..0.3f,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/presentation/viewmodel/FitnessWeightsViewModel.kt ===
+package com.smartschedule.presentation.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.smartschedule.domain.models.FitnessWeights
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class FitnessWeightsUiState(
+    val weights: FitnessWeights = FitnessWeights(),
+    val showSaveSuccess: Boolean = false,
+    val error: String? = null
+)
+
+@HiltViewModel
+class FitnessWeightsViewModel @Inject constructor() : ViewModel() {
+    private val _uiState = MutableStateFlow(FitnessWeightsUiState())
+    val uiState: StateFlow<FitnessWeightsUiState> = _uiState.asStateFlow()
+
+    fun updateWeights(weights: FitnessWeights) {
+        _uiState.value = _uiState.value.copy(weights = weights)
+    }
+
+    fun saveWeights() {
+        viewModelScope.launch {
+            // TODO: Save to DataStore or SharedPreferences
+            _uiState.value = _uiState.value.copy(showSaveSuccess = true)
+        }
+    }
+
+    fun dismissSaveSuccess() {
+        _uiState.value = _uiState.value.copy(showSaveSuccess = false)
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/domain/usecase/ExportTimetableUseCase.kt ===
+// UPDATED VERSION WITH MULTIPLE FORMATS
+package com.smartschedule.domain.usecase
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.pdf.PdfDocument
+import android.net.Uri
+import androidx.core.content.FileProvider
+import com.smartschedule.domain.models.Timetable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+import java.io.PrintWriter
+import javax.inject.Inject
+
+enum class ExportFormat { PDF, EXCEL, CSV }
+
+class ExportTimetableUseCase @Inject constructor() {
+
+    suspend fun exportTimetable(
+        context: Context,
+        timetable: Timetable,
+        className: String,
+        format: ExportFormat
+    ): File? = withContext(Dispatchers.IO) {
+        try {
+            when (format) {
+                ExportFormat.PDF -> exportToPdf(context, timetable, className)
+                ExportFormat.EXCEL -> exportToExcel(context, timetable, className)
+                ExportFormat.CSV -> exportToCsv(context, timetable, className)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    private fun exportToPdf(context: Context, timetable: Timetable, className: String): File? {
+        val pageWidth = 595
+        val pageHeight = 842
+        val pdf = PdfDocument()
+        val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create()
+        val page = pdf.startPage(pageInfo)
+        val canvas: Canvas = page.canvas
+        val paint = Paint().apply { 
+            textSize = 12f
+            isAntiAlias = true 
+        }
+
+        // Header
+        paint.textSize = 18f
+        paint.isFakeBoldText = true
+        canvas.drawText("جدول الحصص - $className", 40f, 40f, paint)
+        paint.textSize = 10f
+        paint.isFakeBoldText = false
+
+        // Table layout
+        val startX = 40f
+        var startY = 80f
+        val cellHeight = 18f
+
+        val days = listOf("الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت")
+        canvas.drawText("الفترة", startX, startY, paint)
+        days.forEachIndexed { idx, d -> 
+            canvas.drawText(d, startX + (idx + 1) * 85f, startY, paint) 
+        }
+        startY += cellHeight
+
+        val periods = (1..8)
+        periods.forEach { p ->
+            canvas.drawText("$p", startX, startY, paint)
+            days.forEachIndexed { dayIdx, _ ->
+                val lesson = timetable.lessons.find { 
+                    it.dayOfWeek == dayIdx + 1 && it.period == p 
+                }
+                if (lesson != null) {
+                    val text = "${lesson.subjectId?.take(8) ?: ""}\n${lesson.teacherId?.take(6) ?: ""}"
+                    canvas.drawText(text, startX + (dayIdx + 1) * 85f, startY, paint)
+                }
+            }
+            startY += cellHeight * 2
+        }
+
+        pdf.finishPage(page)
+        val outDir = File(context.getExternalFilesDir(null), "exports")
+        if (!outDir.exists()) outDir.mkdirs()
+        val file = File(outDir, "timetable_${className}_${System.currentTimeMillis()}.pdf")
+        FileOutputStream(file).use { pdf.writeTo(it) }
+        pdf.close()
+        return file
+    }
+
+    private fun exportToExcel(context: Context, timetable: Timetable, className: String): File? {
+        val outDir = File(context.getExternalFilesDir(null), "exports")
+        if (!outDir.exists()) outDir.mkdirs()
+        val file = File(outDir, "timetable_${className}_${System.currentTimeMillis()}.csv")
+
+        PrintWriter(file).use { writer ->
+            // Header
+            writer.println("الفترة,الإثنين,الثلاثاء,الأربعاء,الخميس,الجمعة,السبت")
+            
+            val periods = (1..8)
+            periods.forEach { period ->
+                val row = StringBuilder()
+                row.append("$period,")
+                
+                val days = (1..6)
+                days.forEach { day ->
+                    val lesson = timetable.lessons.find { 
+                        it.dayOfWeek == day && it.period == period 
+                    }
+                    row.append(if (lesson != null) {
+                        "${lesson.subjectId} (${lesson.teacherId})"
+                    } else {
+                        ""
+                    })
+                    if (day < 6) row.append(",")
+                }
+                writer.println(row.toString())
+            }
+        }
+        return file
+    }
+
+    private fun exportToCsv(context: Context, timetable: Timetable, className: String): File? {
+        val outDir = File(context.getExternalFilesDir(null), "exports")
+        if (!outDir.exists()) outDir.mkdirs()
+        val file = File(outDir, "timetable_${className}_${System.currentTimeMillis()}.csv")
+
+        PrintWriter(file).use { writer ->
+            writer.println("اليوم,الفترة,المادة,المدرس,القاعة")
+            timetable.lessons.forEach { lesson ->
+                writer.println("${lesson.dayOfWeek},${lesson.period},${lesson.subjectId},${lesson.teacherId},${lesson.roomId}")
+            }
+        }
+        return file
+    }
+
+    suspend fun getShareableUri(context: Context, file: File): Uri? = withContext(Dispatchers.IO) {
+        try {
+            FileProvider.getUriForFile(
+                context,
+                "com.smartschedule.fileprovider",
+                file
+            )
+        } catch (e: Exception) {
+            null
+        }
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/presentation/ui/screens/ExportDialog.kt ===
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import com.smartschedule.domain.usecase.ExportFormat
+
+@Composable
+fun ExportDialog(
+    onDismiss: () -> Unit,
+    onExport: (ExportFormat) -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp)
+            ) {
+                Text(
+                    text = "تصدير الجدول",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                ExportOption(
+                    title = "PDF",
+                    description = "ملف PDF مناسب للطباعة",
+                    icon = Icons.Default.PictureAsPdf,
+                    onClick = { onExport(ExportFormat.PDF) }
+                )
+                
+                ExportOption(
+                    title = "Excel",
+                    description = "ملف Excel للتحرير",
+                    icon = Icons.Default.TableChart,
+                    onClick = { onExport(ExportFormat.EXCEL) }
+                )
+                
+                ExportOption(
+                    title = "CSV", 
+                    description = "ملف CSV للبيانات",
+                    icon = Icons.Default.DataUsage,
+                    onClick = { onExport(ExportFormat.CSV) }
+                )
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                Button(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Text("إلغاء")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ExportOption(
+    title: String,
+    description: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                modifier = Modifier.size(32.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.width(16.dp))
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/utils/algorithms/HybridScheduler.kt ===
+package com.smartschedule.utils.algorithms
+
+import com.smartschedule.data.database.entities.*
+import com.smartschedule.domain.models.Timetable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.*
+import kotlin.math.exp
+import kotlin.random.Random
+
+class HybridScheduler {
+    
+    private val geneticEngine = GeneticAlgorithmEngine()
+    private val mutex = Mutex()
+    
+    suspend fun hybridSchedule(
+        subjects: List<Subject>,
+        teachers: List<Teacher>,
+        classes: List<SchoolClass>,
+        rooms: List<Room>,
+        useReinforcement: Boolean = false
+    ): Timetable? {
+        return mutex.withLock {
+            // Step 1: Use genetic algorithm for initial solution
+            val geneticResult = geneticEngine.generate(subjects, teachers, classes, rooms)
+            
+            // Step 2: Apply local search optimization
+            val optimized = geneticResult?.let { localSearchOptimization(it, subjects, teachers, classes, rooms) }
+            
+            // Step 3: Optional reinforcement learning refinement
+            if (useReinforcement && optimized != null) {
+                return@withLock reinforcementRefinement(optimized, subjects, teachers, classes, rooms)
+            }
+            
+            return@withLock optimized
+        }
+    }
+    
+    private fun localSearchOptimization(
+        timetable: Timetable,
+        subjects: List<Subject>,
+        teachers: List<Teacher>,
+        classes: List<SchoolClass>,
+        rooms: List<Room>
+    ): Timetable {
+        var current = timetable.copy()
+        var improved = true
+        val maxIterations = 100
+        
+        repeat(maxIterations) {
+            if (!improved) return@repeat
+            
+            improved = false
+            val neighbor = generateNeighbor(current, subjects, teachers, classes, rooms)
+            
+            if (neighbor.fitnessScore > current.fitnessScore) {
+                current = neighbor
+                improved = true
+            }
+        }
+        
+        return current
+    }
+    
+    private fun generateNeighbor(
+        timetable: Timetable,
+        subjects: List<Subject>,
+        teachers: List<Teacher>,
+        classes: List<SchoolClass>,
+        rooms: List<Room>
+    ): Timetable {
+        val neighbor = timetable.copy()
+        val rand = Random(System.nanoTime())
+        
+        when (rand.nextInt(3)) {
+            0 -> {
+                // Swap two lessons
+                val i1 = rand.nextInt(neighbor.lessons.size)
+                val i2 = rand.nextInt(neighbor.lessons.size)
+                val tempDay = neighbor.lessons[i1].dayOfWeek
+                val tempPeriod = neighbor.lessons[i1].period
+                neighbor.lessons[i1].dayOfWeek = neighbor.lessons[i2].dayOfWeek
+                neighbor.lessons[i1].period = neighbor.lessons[i2].period
+                neighbor.lessons[i2].dayOfWeek = tempDay
+                neighbor.lessons[i2].period = tempPeriod
+            }
+            1 -> {
+                // Move a lesson to random slot
+                val lessonIndex = rand.nextInt(neighbor.lessons.size)
+                neighbor.lessons[lessonIndex].dayOfWeek = rand.nextInt(6) + 1
+                neighbor.lessons[lessonIndex].period = rand.nextInt(8) + 1
+            }
+            2 -> {
+                // Change room for a lesson
+                val lessonIndex = rand.nextInt(neighbor.lessons.size)
+                val classSize = classes.find { it.id == neighbor.lessons[lessonIndex].classId }?.studentsCount ?: 0
+                val suitableRooms = rooms.filter { it.capacity >= classSize }
+                if (suitableRooms.isNotEmpty()) {
+                    neighbor.lessons[lessonIndex].roomId = suitableRooms[rand.nextInt(suitableRooms.size)].id
+                }
+            }
+        }
+        
+        return neighbor
+    }
+    
+    private fun reinforcementRefinement(
+        timetable: Timetable,
+        subjects: List<Subject>,
+        teachers: List<Teacher>,
+        classes: List<SchoolClass>,
+        rooms: List<Room>
+    ): Timetable {
+        // Simple Q-learning inspired refinement
+        var bestTimetable = timetable.copy()
+        val explorationRate = 0.1
+        val learningRate = 0.1
+        
+        repeat(50) { episode ->
+            val current = if (Random.nextDouble() < explorationRate) {
+                generateNeighbor(bestTimetable, subjects, teachers, classes, rooms)
+            } else {
+                bestTimetable.copy()
+            }
+            
+            // Evaluate improvement
+            if (current.fitnessScore > bestTimetable.fitnessScore) {
+                bestTimetable = current
+            }
+        }
+        
+        return bestTimetable
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/presentation/ui/screens/ViewTimetableScreen.kt ===
+// UPDATED VERSION WITH EXPORT DIALOG
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.smartschedule.data.database.entities.LessonEntity
+import com.smartschedule.domain.usecase.ExportFormat
+import com.smartschedule.presentation.viewmodel.ViewTimetableViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ViewTimetableScreen(
+    navController: NavController,
+    viewModel: ViewTimetableViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    var showExportDialog by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("عرض الجدول الدراسي") },
+                navigationIcon = {
+                    IconButton(onClick = { navController.navigateUp() }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "رجوع")
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = { showExportDialog = true },
+                        enabled = uiState.lessons.isNotEmpty() && !uiState.exportInProgress
+                    ) {
+                        if (uiState.exportInProgress) {
+                            CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                        } else {
+                            Icon(Icons.Default.Share, contentDescription = "تصدير")
+                        }
+                    }
+                }
+            )
+        }
+    ) { paddingValues ->
+        Box(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
+            when {
+                uiState.isLoading -> {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                }
+                uiState.lessons.isEmpty() -> {
+                    EmptyStateCard(
+                        title = "لا توجد حصص مجدولة",
+                        subtitle = "انتقل إلى إنشاء جدول جديد لبدء التخطيط",
+                        icon = Icons.Default.Schedule,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+                else -> {
+                    TimetableGrid(lessons = uiState.lessons)
+                }
+            }
+        }
+    }
+
+    if (showExportDialog) {
+        ExportDialog(
+            onDismiss = { showExportDialog = false },
+            onExport = { format ->
+                showExportDialog = false
+                viewModel.exportToFormat(
+                    android.content.ContextWrapper(navController.context),
+                    "Class Schedule", 
+                    format
+                )
+            }
+        )
+    }
+
+    // Export success dialog
+    if (uiState.exportSuccess) {
+        AlertDialog(
+            onDismissRequest = { viewModel.clearExportStatus() },
+            title = { Text("تم التصدير بنجاح") },
+            text = { Text("تم حفظ الملف بنجاح في مجلد التطبيق") },
+            confirmButton = {
+                Button(onClick = { viewModel.clearExportStatus() }) {
+                    Text("موافق")
+                }
+            }
+        )
+    }
+
+    // Export error dialog
+    uiState.exportError?.let { error ->
+        AlertDialog(
+            onDismissRequest = { viewModel.clearExportStatus() },
+            title = { Text("خطأ في التصدير") },
+            text = { Text(error) },
+            confirmButton = {
+                Button(onClick = { viewModel.clearExportStatus() }) {
+                    Text("موافق")
+                }
+            }
+        )
+    }
+}
+
+// Rest of the file remains the same...
+
+=== file: app/src/main/java/com/smartschedule/presentation/viewmodel/ViewTimetableViewModel.kt ===
+// UPDATED VERSION WITH MULTIPLE EXPORT FORMATS
+package com.smartschedule.presentation.viewmodel
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.smartschedule.data.database.entities.LessonEntity
+import com.smartschedule.domain.repository.TimetableRepository
+import com.smartschedule.domain.usecase.ExportFormat
+import com.smartschedule.domain.usecase.ExportTimetableUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class ViewTimetableUiState(
+    val lessons: List<LessonEntity> = emptyList(),
+    val isLoading: Boolean = true,
+    val error: String? = null,
+    val exportInProgress: Boolean = false,
+    val exportSuccess: Boolean = false,
+    val exportError: String? = null
+)
+
+@HiltViewModel
+class ViewTimetableViewModel @Inject constructor(
+    private val repository: TimetableRepository,
+    private val exportUseCase: ExportTimetableUseCase
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(ViewTimetableUiState())
+    val uiState = _uiState.asStateFlow()
+
+    init {
+        loadLessons()
+    }
+
+    private fun loadLessons() {
+        viewModelScope.launch {
+            repository.getAllLessons()
+                .catch { error ->
+                    _uiState.update { it.copy(error = error.message, isLoading = false) }
+                }
+                .collect { lessons ->
+                    _uiState.update { it.copy(lessons = lessons, isLoading = false) }
+                }
+        }
+    }
+
+    fun exportToFormat(context: Context, className: String, format: ExportFormat) = viewModelScope.launch {
+        _uiState.update { it.copy(exportInProgress = true, exportError = null) }
+        try {
+            val currentTimetable = repository.getCurrentTimetable()
+            if (currentTimetable != null) {
+                val file = exportUseCase.exportTimetable(context, currentTimetable, className, format)
+                if (file != null) {
+                    _uiState.update { 
+                        it.copy(
+                            exportInProgress = false,
+                            exportSuccess = true
+                        ) 
+                    }
+                } else {
+                    _uiState.update { 
+                        it.copy(
+                            exportInProgress = false,
+                            exportError = "فشل في إنشاء الملف"
+                        ) 
+                    }
+                }
+            } else {
+                _uiState.update { 
+                    it.copy(
+                        exportInProgress = false,
+                        exportError = "لا يوجد جدول متاح للتصدير"
+                    ) 
+                }
+            }
+        } catch (e: Exception) {
+            _uiState.update { 
+                it.copy(
+                    exportInProgress = false,
+                    exportError = "فشل التصدير: ${e.message}"
+                ) 
+            }
+        }
+    }
+
+    fun clearExportStatus() {
+        _uiState.update { 
+            it.copy(
+                exportSuccess = false,
+                exportError = null
+            ) 
+        }
+    }
+
+    fun clearError() {
+        _uiState.update { it.copy(error = null) }
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/presentation/navigation/AppNavigation.kt ===
+// UPDATED VERSION WITH NEW SCREENS
+package com.smartschedule.presentation.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.smartschedule.presentation.ui.screens.*
+
+@Composable
+fun AppNavigation() {
+    val navController = rememberNavController()
+    
+    NavHost(
+        navController = navController,
+        startDestination = "main"
+    ) {
+        composable("main") { 
+            MainScreen(navController = navController) 
+        }
+        composable("generate") { 
+            GenerateTimetableScreen(navController = navController) 
+        }
+        composable("view_timetable") { 
+            ViewTimetableScreen(navController = navController) 
+        }
+        composable("manage_subjects") { 
+            ManageSubjectsScreen(navController = navController) 
+        }
+        composable("manage_teachers") { 
+            ManageTeachersScreen(navController = navController) 
+        }
+        composable("manage_classes") { 
+            ManageClassesScreen(navController = navController) 
+        }
+        composable("fitness_weights") { 
+            FitnessWeightsScreen(navController = navController) 
+        }
+    }
+}
+
+=== file: app/src/main/java/com/smartschedule/presentation/ui/screens/MainScreen.kt ===
+// UPDATED VERSION WITH FITNESS WEIGHTS NAVIGATION
+// Add this to the action cards grid:
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MainScreen(
+    navController: NavController,
+    viewModel: MainViewModel = hiltViewModel()
+) {
+    // ... existing code ...
+
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.weight(1f)
+    ) {
+        // ... existing action cards ...
+        
+        item {
+            ActionCard(
+                title = "إعدادات الجدولة",
+                subtitle = "ضبط أوزان المعايير",
+                icon = Icons.Default.Tune,
+                onClick = { navController.navigate("fitness_weights") }
+            )
+        }
+        
+        // ... rest of existing cards ...
+    }
+    
+    // ... rest of existing code ...
+}
+```

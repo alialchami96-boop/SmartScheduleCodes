@@ -1,0 +1,3197 @@
+// SmartSchedule - The Complete & Merged Android Project Code
+// This file contains the entire application structure, logic, and UI components.
+
+// =================================================================================================
+// --- FILE: settings.gradle (Project Root) ---
+// =================================================================================================
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "SmartSchedule"
+include ':app'
+
+// =================================================================================================
+// --- FILE: build.gradle (Project Level) ---
+// =================================================================================================
+plugins {
+    id 'com.android.application' version '8.2.0' apply false
+    id 'org.jetbrains.kotlin.android' version '1.9.10' apply false
+    id 'com.google.dagger.hilt.android' version '2.48' apply false
+}
+
+// =================================================================================================
+// --- FILE: app/build.gradle (App Module) ---
+// =================================================================================================
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'kotlin-kapt'
+    id 'com.google.dagger.hilt.android'
+}
+
+android {
+    namespace 'com.smartschedule'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.smartschedule"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        vectorDrawables {
+            useSupportLibrary true
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+    buildFeatures {
+        compose true
+    }
+    composeOptions {
+        kotlinCompilerExtensionVersion '1.5.4'
+    }
+    packagingOptions {
+        resources {
+            excludes += '/META-INF/{AL2.0,LGPL2.1}'
+        }
+    }
+}
+
+dependencies {
+    // Core Android
+    implementation 'androidx.core:core-ktx:1.12.0'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.7.0'
+    implementation 'androidx.activity:activity-compose:1.8.2'
+
+    // Compose
+    implementation platform('androidx.compose:compose-bom:2023.10.01')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.navigation:navigation-compose:2.7.5'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0'
+
+    // Room Database
+    implementation 'androidx.room:room-runtime:2.6.0'
+    implementation 'androidx.room:room-ktx:2.6.0'
+    kapt 'androidx.room:room-compiler:2.6.0'
+
+    // Hilt (Dependency Injection)
+    implementation 'com.google.dagger:hilt-android:2.48'
+    implementation 'androidx.hilt:hilt-navigation-compose:1.1.0'
+    kapt 'com.google.dagger:hilt-compiler:2.48'
+
+    // Gson & Coroutines
+    implementation 'com.google.code.gson:gson:2.10.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+
+    // Testing
+    testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
+    androidTestImplementation platform('androidx.compose:compose-bom:2023.10.01')
+    androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
+    debugImplementation 'androidx.compose.ui:ui-tooling'
+    debugImplementation 'androidx.compose.ui:ui-test-manifest'
+}
+
+// =================================================================================================
+// --- FILE: app/src/main/AndroidManifest.xml ---
+// =================================================================================================
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:name=".SmartScheduleApp"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.SmartSchedule"
+        tools:targetApi="31">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.SmartSchedule">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>
+
+// =================================================================================================
+// --- FILE: app/src/main/java/com/smartschedule/SmartScheduleApp.kt (Application Class) ---
+// =================================================================================================
+package com.smartschedule
+
+import android.app.Application
+import dagger.hilt.android.HiltAndroidApp
+
+@HiltAndroidApp
+class SmartScheduleApp : Application()
+
+// =================================================================================================
+// --- DATA LAYER: ENTITIES ---
+// =================================================================================================
+
+// --- FILE: app/src/main/java/com/smartschedule/data/database/entities/Subject.kt ---
+package com.smartschedule.data.database.entities
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import java.util.UUID
+
+@Entity(tableName = "subjects")
+data class Subject(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val shortName: String,
+    val color: String,
+    val credits: Int,
+    val department: String,
+    val isActive: Boolean = true,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+// --- FILE: app/src/main/java/com/smartschedule/data/database/entities/Teacher.kt ---
+package com.smartschedule.data.database.entities
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import java.util.UUID
+
+@Entity(tableName = "teachers")
+data class Teacher(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val firstName: String,
+    val lastName: String,
+    val email: String,
+    val phone: String,
+    val maxHoursPerWeek: Int,
+    val availableTimeSlots: List<TimeSlot>, // Requires TypeConverter
+    val subjects: List<String>, // Legacy, not used with cross ref, but kept for compatibility
+    val isActive: Boolean = true
+)
+
+// --- FILE: app/src/main/java/com/smartschedule/data/database/entities/SchoolClass.kt ---
+package com.smartschedule.data.database.entities
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import java.util.UUID
+
+@Entity(tableName = "classes")
+data class SchoolClass(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val grade: Int,
+    val section: String,
+    val studentsCount: Int,
+    val academicYear: String,
+    val isActive: Boolean = true
+)
+
+// --- FILE: app/src/main/java/com/smartschedule/data/database/entities/Room.kt ---
+package com.smartschedule.data.database.entities
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import java.util.UUID
+
+enum class RoomType { CLASSROOM, LAB, AUDITORIUM, GYM, LIBRARY }
+
+@Entity(tableName = "rooms")
+data class Room(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val capacity: Int,
+    val roomType: RoomType, // Requires TypeConverter
+    val equipment: List<String>, // Requires TypeConverter
+    val building: String,
+    val floor: Int,
+    val isAvailable: Boolean = true
+)
+
+// --- FILE: app/src/main/java/com/smartschedule/data/database/entities/TimeSlot.kt ---
+package com.smartschedule.data.database.entities
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import java.util.UUID
+
+@Entity(tableName = "time_slots")
+data class TimeSlot(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val startTime: String, // "08:00"
+    val endTime: String,   // "08:45"
+    val period: Int,
+    val isBreak: Boolean = false
+)
+
+// --- FILE: app/src/main/java/com/smartschedule/data/database/entities/Lesson.kt ---
+package com.smartschedule.data.database.entities
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.PrimaryKey
+import java.util.UUID
+
+enum class WeekType { EVERY_WEEK, WEEK_A, WEEK_B }
+
+@Entity(tableName = "lessons")
+data class Lesson(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val subjectId: String,
+    val teacherId: String,
+    val classId: String,
+    val roomId: String,
+    var dayOfWeek: Int, // 1-7
+    var period: Int, // 1-8
+    val duration: Int, // in minutes
+    val weekType: WeekType = WeekType.EVERY_WEEK, // Requires TypeConverter
+    val startDate: Long,
+    val endDate: Long,
+    val isActive: Boolean = true
+)
+
+// --- FILE: app/src/main/java/com/smartschedule/data/database/entities/TeacherSubjectCrossRef.kt ---
+package com.smartschedule.data.database.entities
+
+import androidx.room.Entity
+
+@Entity(tableName = "teacher_subject_cross_ref", primaryKeys = ["teacherId", "subjectId"])
+data class TeacherSubjectCrossRef(
+    val teacherId: String,
+    val subjectId: String
+)
+
+// --- FILE: app/src/main/java/com/smartschedule/data/database/entities/SubjectWithTeachers.kt ---
+package com.smartschedule.data.database.entities
+
+import androidx.room.Embedded
+import androidx.room.Junction
+import androidx.room.Relation
+
+data class SubjectWithTeachers(
+    @Embedded
+    val subject: Subject,
+    @Relation(
+        parentColumn = "id",
+        entity = Teacher::class,
+        associateBy = Junction(
+            value = TeacherSubjectCrossRef::class,
+            parentColumn = "subjectId",
+            entityColumn = "teacherId"
+        )
+    )
+    val teachers: List<Teacher>
+)
+
+// =================================================================================================
+// --- DATA LAYER: DATABASE SETUP (CONVERTERS, DAOs, DATABASE CLASS) ---
+// =================================================================================================
+
+// --- FILE: app/src/main/java/com/smartschedule/data/database/Converters.kt ---
+package com.smartschedule.data.database
+
+import androidx.room.TypeConverter
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import com.smartschedule.data.database.entities.RoomType
+import com.smartschedule.data.database.entities.TimeSlot
+import com.smartschedule.data.database.entities.WeekType
+
+class Converters {
+    @TypeConverter
+    fun fromStringList(value: String?): List<String> {
+        if (value == null) return emptyList()
+        val listType = object : TypeToken<List<String>>() {}.type
+        return Gson().fromJson(value, listType)
+    }
+
+    @TypeConverter
+    fun fromListString(list: List<String>?): String {
+        return Gson().toJson(list)
+    }
+
+    @TypeConverter
+    fun fromTimeSlotList(value: String?): List<TimeSlot> {
+        if (value == null) return emptyList()
+        val listType = object : TypeToken<List<TimeSlot>>() {}.type
+        return Gson().fromJson(value, listType)
+    }
+
+    @TypeConverter
+    fun fromListTimeSlot(list: List<TimeSlot>?): String {
+        return Gson().toJson(list)
+    }
+
+    @TypeConverter
+    fun fromRoomType(value: String) = enumValueOf<RoomType>(value)
+    
+    @TypeConverter
+    fun toRoomType(value: RoomType) = value.name
+
+    @TypeConverter
+    fun fromWeekType(value: String) = enumValueOf<WeekType>(value)
+
+    @TypeConverter
+    fun toWeekType(value: WeekType) = value.name
+}
+
+// --- FILE: app/src/main/java/com/smartschedule/data/database/dao/SubjectDao.kt ---
+package com.smartschedule.data.database.dao
+
+import androidx.room.*
+import com.smartschedule.data.database.entities.*
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface SubjectDao {
+    @Query("SELECT * FROM subjects WHERE isActive = 1")
+    fun getAllActiveSubjects(): Flow<List<Subject>>
+
+    @Transaction
+    @Query("SELECT * FROM subjects WHERE isActive = 1")
+    fun getSubjectsWithTeachers(): Flow<List<SubjectWithTeachers>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSubject(subject: Subject)
+
+    @Update
+    suspend fun updateSubject(subject: Subject)
+
+    @Delete
+    suspend fun deleteSubject(subject: Subject)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTeacherSubjectCrossRef(crossRef: TeacherSubjectCrossRef)
+
+    @Delete
+    suspend fun deleteTeacherSubjectCrossRef(crossRef: TeacherSubjectCrossRef)
+}
+
+// --- FILE: app/src/main/java/com/smartschedule/data/database/dao/TeacherDao.kt ---
+package com.smartschedule.data.database.dao
+
+import androidx.room.*
+import com.smartschedule.data.database.entities.Teacher
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface TeacherDao {
+    @Query("SELECT * FROM teachers WHERE isActive = 1")
+    fun getAllActiveTeachers(): Flow<List<Teacher>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTeacher(teacher: Teacher)
+    
+    @Update
+    suspend fun updateTeacher(teacher: Teacher)
+
+    @Delete
+    suspend fun deleteTeacher(teacher: Teacher)
+}
+
+// --- FILE: app/src/main/java/com/smartschedule/data/database/dao/ClassDao.kt ---
+package com.smartschedule.data.database.dao
+
+import androidx.room.*
+import com.smartschedule.data.database.entities.SchoolClass
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface ClassDao {
+    @Query("SELECT * FROM classes WHERE isActive = 1")
+    fun getAllActiveClasses(): Flow<List<SchoolClass>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertClass(schoolClass: SchoolClass)
+    
+    @Update
+    suspend fun updateClass(schoolClass: SchoolClass)
+
+    @Delete
+    suspend fun deleteClass(schoolClass: SchoolClass)
+}
+
+// --- FILE: app/src/main/java/com/smartschedule/data/database/dao/RoomDao.kt ---
+package com.smartschedule.data.database.dao
+
+import androidx.room.*
+import com.smartschedule.data.database.entities.Room
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface RoomDao {
+    @Query("SELECT * FROM rooms WHERE isAvailable = 1")
+    fun getAllAvailableRooms(): Flow<List<Room>>
+    
+    @Query("SELECT * FROM rooms WHERE isAvailable = 1")
+    suspend fun getAllAvailableRoomsSync(): List<Room>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRoom(room: Room)
+}
+
+// --- FILE: app/src/main/java/com/smartschedule/data/database/dao/LessonDao.kt ---
+package com.smartschedule.data.database.dao
+
+import androidx.room.*
+import com.smartschedule.data.database.entities.Lesson
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface LessonDao {
+    @Query("SELECT * FROM lessons")
+    fun getAllLessons(): Flow<List<Lesson>>
+
+    @Query("SELECT * FROM lessons")
+    suspend fun getAllLessonsSync(): List<Lesson>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLessons(lessons: List<Lesson>)
+
+    @Query("DELETE FROM lessons")
+    suspend fun deleteAllLessons()
+}
+
+// --- FILE: app/src/main/java/com/smartschedule/data/database/AppDatabase.kt ---
+package com.smartschedule.data.database
+
+import androidx.room.*
+import com.smartschedule.data.database.dao.*
+import com.smartschedule.data.database.entities.*
+
+@Database(
+    entities = [
+        Subject::class, Teacher::class, SchoolClass::class, Room::class,
+        Lesson::class, TimeSlot::class, TeacherSubjectCrossRef::class
+    ],
+    version = 1,
+    exportSchema = false
+)
+@TypeConverters(Converters::class)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun subjectDao(): SubjectDao
+    abstract fun teacherDao(): TeacherDao
+    abstract fun classDao(): ClassDao
+    abstract fun roomDao(): RoomDao
+    abstract fun lessonDao(): LessonDao
+}
+
+// =================================================================================================
+// --- DATA LAYER: REPOSITORY & DEPENDENCY INJECTION ---
+// =================================================================================================
+
+// --- FILE: app/src/main/java/com/smartschedule/domain/repository/TimetableRepository.kt ---
+package com.smartschedule.domain.repository
+
+import com.smartschedule.data.database.entities.*
+import kotlinx.coroutines.flow.Flow
+
+interface TimetableRepository {
+    // Get
+    fun getAllSubjects(): Flow<List<Subject>>
+    fun getAllTeachers(): Flow<List<Teacher>>
+    fun getAllClasses(): Flow<List<SchoolClass>>
+    fun getAllRooms(): Flow<List<Room>>
+    fun getSubjectsWithTeachers(): Flow<List<SubjectWithTeachers>>
+    fun getAllLessons(): Flow<List<Lesson>>
+    suspend fun getAllRoomsSync(): List<Room>
+    
+    // Insert/Update
+    suspend fun insertSubject(subject: Subject)
+    suspend fun updateSubject(subject: Subject)
+    suspend fun insertTeacher(teacher: Teacher)
+    suspend fun updateTeacher(teacher: Teacher)
+    suspend fun insertClass(schoolClass: SchoolClass)
+    suspend fun updateClass(schoolClass: SchoolClass)
+    suspend fun assignTeacherToSubject(teacherId: String, subjectId: String)
+    suspend fun saveLessons(lessons: List<Lesson>)
+    
+    // Delete
+    suspend fun deleteSubject(subject: Subject)
+    suspend fun deleteTeacher(teacher: Teacher)
+    suspend fun deleteClass(schoolClass: SchoolClass)
+}
+
+// --- FILE: app/src/main/java/com/smartschedule/data/repository/TimetableRepositoryImpl.kt ---
+package com.smartschedule.data.repository
+
+import com.smartschedule.data.database.AppDatabase
+import com.smartschedule.data.database.entities.*
+import com.smartschedule.domain.repository.TimetableRepository
+import kotlinx.coroutines.flow.Flow
+import javax.inject.Inject
+
+class TimetableRepositoryImpl @Inject constructor(private val db: AppDatabase) : TimetableRepository {
+    override fun getAllSubjects(): Flow<List<Subject>> = db.subjectDao().getAllActiveSubjects()
+    override fun getAllTeachers(): Flow<List<Teacher>> = db.teacherDao().getAllActiveTeachers()
+    override fun getAllClasses(): Flow<List<SchoolClass>> = db.classDao().getAllActiveClasses()
+    override fun getAllRooms(): Flow<List<Room>> = db.roomDao().getAllAvailableRooms()
+    override fun getSubjectsWithTeachers(): Flow<List<SubjectWithTeachers>> = db.subjectDao().getSubjectsWithTeachers()
+    override fun getAllLessons(): Flow<List<Lesson>> = db.lessonDao().getAllLessons()
+    override suspend fun getAllRoomsSync(): List<Room> = db.roomDao().getAllAvailableRoomsSync()
+
+    override suspend fun insertSubject(subject: Subject) = db.subjectDao().insertSubject(subject)
+    override suspend fun updateSubject(subject: Subject) = db.subjectDao().updateSubject(subject)
+    override suspend fun insertTeacher(teacher: Teacher) = db.teacherDao().insertTeacher(teacher)
+    override suspend fun updateTeacher(teacher: Teacher) = db.teacherDao().updateTeacher(teacher)
+    override suspend fun insertClass(schoolClass: SchoolClass) = db.classDao().insertClass(schoolClass)
+    override suspend fun updateClass(schoolClass: SchoolClass) = db.classDao().updateClass(schoolClass)
+    override suspend fun assignTeacherToSubject(teacherId: String, subjectId: String) {
+        db.subjectDao().insertTeacherSubjectCrossRef(TeacherSubjectCrossRef(teacherId, subjectId))
+    }
+    override suspend fun saveLessons(lessons: List<Lesson>) {
+        db.lessonDao().deleteAllLessons()
+        db.lessonDao().insertLessons(lessons)
+    }
+
+    override suspend fun deleteSubject(subject: Subject) = db.subjectDao().deleteSubject(subject)
+    override suspend fun deleteTeacher(teacher: Teacher) = db.teacherDao().deleteTeacher(teacher)
+    override suspend fun deleteClass(schoolClass: SchoolClass) = db.classDao().deleteClass(schoolClass)
+}
+
+// --- FILE: app/src/main/java/com/smartschedule/data/di/AppModule.kt ---
+package com.smartschedule.data.di
+
+import android.content.Context
+import androidx.room.Room
+import com.smartschedule.data.database.AppDatabase
+import com.smartschedule.data.repository.TimetableRepositoryImpl
+import com.smartschedule.domain.repository.TimetableRepository
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object AppModule {
+    @Provides
+    @Singleton
+    fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase {
+        return Room.databaseBuilder(context, AppDatabase::class.java, "smartschedule_db").build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideTimetableRepository(db: AppDatabase): TimetableRepository {
+        return TimetableRepositoryImpl(db)
+    }
+}
+
+// =================================================================================================
+// --- DOMAIN LAYER: MODELS & USE CASES ---
+// =================================================================================================
+
+// --- FILE: app/src/main/java/com/smartschedule/domain/models/Timetable.kt ---
+package com.smartschedule.domain.models
+
+import com.smartschedule.data.database.entities.Lesson
+
+data class Timetable(
+    val id: String,
+    val lessons: MutableList<Lesson>,
+    var fitnessScore: Double,
+    var conflictCount: Int,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+// --- FILE: app/src/main/java/com/smartschedule/domain/models/Conflict.kt ---
+package com.smartschedule.domain.models
+
+import com.smartschedule.data.database.entities.Lesson
+
+data class Conflict(
+    val type: ConflictType,
+    val description: String,
+    val lessonsInvolved: List<Lesson>
+)
+
+enum class ConflictType {
+    TEACHER_CONFLICT, CLASS_CONFLICT, ROOM_CONFLICT
+}
+
+// --- FILE: app/src/main/java/com/smartschedule/domain/usecase/GenerateTimetableUseCase.kt ---
+package com.smartschedule.domain.usecase
+
+import com.smartschedule.data.database.entities.*
+import com.smartschedule.domain.models.Timetable
+import com.smartschedule.domain.repository.TimetableRepository
+import com.smartschedule.utils.algorithms.GeneticAlgorithmEngine
+import com.smartschedule.utils.algorithms.GenerationProgress
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import javax.inject.Inject
+
+class GenerateTimetableUseCase @Inject constructor(
+    private val repository: TimetableRepository,
+    private val engine: GeneticAlgorithmEngine
+) {
+    suspend fun execute(): Result<Timetable> {
+        return try {
+            val subjectsWithTeachers = repository.getSubjectsWithTeachers().first()
+            val classes = repository.getAllClasses().first()
+            val rooms = repository.getAllRoomsSync()
+
+            when {
+                subjectsWithTeachers.isEmpty() || subjectsWithTeachers.all { it.teachers.isEmpty() } -> {
+                    return Result.failure(Exception("لا توجد مواد دراسية أو لم يتم ربط المدرسين بها."))
+                }
+                classes.isEmpty() -> {
+                    return Result.failure(Exception("لا توجد فصول دراسية. يرجى إضافة فصول أولاً."))
+                }
+                rooms.isEmpty() -> {
+                    return Result.failure(Exception("لا توجد قاعات دراسية. يرجى إضافة قاعات أولاً."))
+                }
+            }
+
+            val result = engine.generate(subjectsWithTeachers, classes, rooms)
+            
+            if (result != null) {
+                repository.saveLessons(result.lessons)
+                Result.success(result)
+            } else {
+                Result.failure(Exception("فشلت الخوارزمية في إنشاء جدول."))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    fun getProgress(): Flow<GenerationProgress> = engine.progress
+}
+
+// =================================================================================================
+// --- UTILS LAYER: SCHEDULING ALGORITHM ---
+// =================================================================================================
+
+// --- FILE: app/src/main/java/com/smartschedule/utils/algorithms/GeneticAlgorithmEngine.kt ---
+package com.smartschedule.utils.algorithms
+
+import com.smartschedule.data.database.entities.*
+import com.smartschedule.domain.models.Conflict
+import com.smartschedule.domain.models.ConflictType
+import com.smartschedule.domain.models.Timetable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.util.UUID
+import javax.inject.Inject
+import kotlin.random.Random
+
+data class GenerationProgress(
+    val currentGeneration: Int = 0,
+    val maxGenerations: Int = 0,
+    val bestFitness: Double = 0.0,
+    val currentStep: String = "جاهز للبدء",
+    val isCompleted: Boolean = false
+)
+
+class GeneticAlgorithmEngine @Inject constructor() {
+    // Algorithm parameters
+    private val POPULATION_SIZE = 100
+    private val MAX_GENERATIONS = 500
+    private val MUTATION_RATE = 0.05
+    private val TOURNAMENT_SIZE = 5
+    private val ELITISM_RATE = 0.1
+
+    // School parameters
+    private val PERIODS_PER_DAY = 8
+    private val DAYS_PER_WEEK = 6
+
+    private val _progress = MutableStateFlow(GenerationProgress())
+    val progress: StateFlow<GenerationProgress> = _progress.asStateFlow()
+
+    fun generate(
+        subjectsWithTeachers: List<SubjectWithTeachers>,
+        classes: List<SchoolClass>,
+        rooms: List<Room>
+    ): Timetable? {
+        _progress.value = GenerationProgress(maxGenerations = MAX_GENERATIONS, currentStep = "إنشاء الجيل الأول...")
+        
+        var population = createInitialPopulation(subjectsWithTeachers, classes, rooms)
+        var bestTimetable: Timetable? = null
+
+        repeat(MAX_GENERATIONS) { generation ->
+            _progress.value = _progress.value.copy(
+                currentGeneration = generation + 1,
+                currentStep = "الجيل ${generation + 1}: تقييم الحلول..."
+            )
+            population.forEach { it.fitnessScore = calculateFitness(it) }
+
+            val currentBest = population.maxByOrNull { it.fitnessScore }!!
+            if (bestTimetable == null || currentBest.fitnessScore > bestTimetable.fitnessScore) {
+                bestTimetable = currentBest
+            }
+            
+            _progress.value = _progress.value.copy(bestFitness = bestTimetable.fitnessScore)
+
+            if (bestTimetable.fitnessScore >= 0.99) break
+
+            _progress.value = _progress.value.copy(currentStep = "الجيل ${generation + 1}: إنشاء جيل جديد...")
+            population = createNextGeneration(population)
+        }
+
+        _progress.value = _progress.value.copy(isCompleted = true, currentStep = "اكتمل الإنشاء!")
+        return bestTimetable
+    }
+
+    private fun createInitialPopulation(subjectsWithTeachers: List<SubjectWithTeachers>, classes: List<SchoolClass>, rooms: List<Room>): MutableList<Timetable> {
+        val population = mutableListOf<Timetable>()
+        repeat(POPULATION_SIZE) {
+            population.add(createRandomTimetable(subjectsWithTeachers, classes, rooms))
+        }
+        return population
+    }
+
+    private fun createRandomTimetable(subjectsWithTeachers: List<SubjectWithTeachers>, classes: List<SchoolClass>, rooms: List<Room>): Timetable {
+        val lessons = mutableListOf<Lesson>()
+        classes.forEach { schoolClass ->
+            subjectsWithTeachers.forEach { swt ->
+                repeat(swt.subject.credits) {
+                    val teacher = swt.teachers.randomOrNull()
+                    val room = rooms.randomOrNull()
+                    if (teacher != null && room != null) {
+                        lessons.add(
+                            Lesson(
+                                id = UUID.randomUUID().toString(),
+                                subjectId = swt.subject.id,
+                                teacherId = teacher.id,
+                                classId = schoolClass.id,
+                                roomId = room.id,
+                                dayOfWeek = Random.nextInt(1, DAYS_PER_WEEK + 1),
+                                period = Random.nextInt(1, PERIODS_PER_DAY + 1),
+                                duration = 45,
+                                startDate = System.currentTimeMillis(),
+                                endDate = System.currentTimeMillis()
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        return Timetable(id = UUID.randomUUID().toString(), lessons = lessons, fitnessScore = 0.0, conflictCount = 0)
+    }
+
+    private fun calculateFitness(timetable: Timetable): Double {
+        var score = 1.0
+        var conflicts = 0
+        
+        // Hard constraints (major penalty)
+        conflicts += timetable.lessons.groupBy { "${it.teacherId}-${it.dayOfWeek}-${it.period}" }.values.sumOf { it.size - 1 }
+        conflicts += timetable.lessons.groupBy { "${it.classId}-${it.dayOfWeek}-${it.period}" }.values.sumOf { it.size - 1 }
+        conflicts += timetable.lessons.groupBy { "${it.roomId}-${it.dayOfWeek}-${it.period}" }.values.sumOf { it.size - 1 }
+        score -= conflicts * 0.2
+
+        timetable.conflictCount = conflicts
+        return maxOf(0.0, score)
+    }
+
+    private fun createNextGeneration(population: List<Timetable>): MutableList<Timetable> {
+        val nextGeneration = mutableListOf<Timetable>()
+        val sortedPopulation = population.sortedByDescending { it.fitnessScore }
+        val eliteCount = (POPULATION_SIZE * ELITISM_RATE).toInt()
+        nextGeneration.addAll(sortedPopulation.take(eliteCount))
+
+        while (nextGeneration.size < POPULATION_SIZE) {
+            val parent1 = tournamentSelection(population)
+            val parent2 = tournamentSelection(population)
+            val child = crossover(parent1, parent2)
+            mutate(child)
+            nextGeneration.add(child)
+        }
+        return nextGeneration
+    }
+
+    private fun tournamentSelection(population: List<Timetable>): Timetable {
+        return population.shuffled().take(TOURNAMENT_SIZE).maxByOrNull { it.fitnessScore }!!
+    }
+
+    private fun crossover(parent1: Timetable, parent2: Timetable): Timetable {
+        val childLessons = parent1.lessons.mapIndexed { index, lesson1 ->
+            if (Random.nextBoolean()) lesson1 else parent2.lessons.getOrElse(index) { lesson1 }
+        }.toMutableList()
+        return Timetable(id = UUID.randomUUID().toString(), lessons = childLessons, fitnessScore = 0.0, conflictCount = 0)
+    }
+
+    private fun mutate(timetable: Timetable) {
+        timetable.lessons.forEach { lesson ->
+            if (Random.nextDouble() < MUTATION_RATE) {
+                if (Random.nextBoolean()) {
+                    lesson.dayOfWeek = Random.nextInt(1, DAYS_PER_WEEK + 1)
+                } else {
+                    lesson.period = Random.nextInt(1, PERIODS_PER_DAY + 1)
+                }
+            }
+        }
+    }
+}
+
+// =================================================================================================
+// --- PRESENTATION LAYER: VIEWMODELS ---
+// =================================================================================================
+
+// --- FILE: app/src/main/java/com/smartschedule/presentation/viewmodel/MainViewModel.kt ---
+package com.smartschedule.presentation.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.smartschedule.domain.repository.TimetableRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class MainUiState(
+    val totalClasses: Int = 0,
+    val totalTeachers: Int = 0,
+    val totalSubjects: Int = 0,
+    val isLoading: Boolean = true
+)
+
+@HiltViewModel
+class MainViewModel @Inject constructor(private val repository: TimetableRepository) : ViewModel() {
+    private val _uiState = MutableStateFlow(MainUiState())
+    val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
+    
+    init {
+        viewModelScope.launch {
+            combine(
+                repository.getAllClasses(),
+                repository.getAllTeachers(),
+                repository.getAllSubjects()
+            ) { classes, teachers, subjects ->
+                MainUiState(
+                    totalClasses = classes.size,
+                    totalTeachers = teachers.size,
+                    totalSubjects = subjects.size,
+                    isLoading = false
+                )
+            }.collect { _uiState.value = it }
+        }
+    }
+}
+
+// --- FILE: app/src/main/java/com/smartschedule/presentation/viewmodel/GenerateViewModel.kt ---
+package com.smartschedule.presentation.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.smartschedule.domain.usecase.GenerateTimetableUseCase
+import com.smartschedule.utils.algorithms.GenerationProgress
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class GenerateViewModel @Inject constructor(private val useCase: GenerateTimetableUseCase) : ViewModel() {
+    val progress: StateFlow<GenerationProgress> = useCase.getProgress()
+    
+    private val _isGenerating = MutableStateFlow(false)
+    val isGenerating: StateFlow<Boolean> = _isGenerating.asStateFlow()
+    
+    fun startGeneration() {
+        if (_isGenerating.value) return
+        viewModelScope.launch {
+            _isGenerating.value = true
+            useCase.execute() // The result is handled via saving to DB
+            _isGenerating.value = false
+        }
+    }
+}
+
+// --- FILE: app/src/main/java/com/smartschedule/presentation/viewmodel/ManageSubjectsViewModel.kt ---
+package com.smartschedule.presentation.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.smartschedule.data.database.entities.*
+import com.smartschedule.domain.repository.TimetableRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class ManageSubjectsUiState(
+    val subjectsWithTeachers: List<SubjectWithTeachers> = emptyList(),
+    val allTeachers: List<Teacher> = emptyList(),
+    val isLoading: Boolean = true
+)
+
+@HiltViewModel
+class ManageSubjectsViewModel @Inject constructor(private val repository: TimetableRepository) : ViewModel() {
+    private val _uiState = MutableStateFlow(ManageSubjectsUiState())
+    val uiState = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            repository.getSubjectsWithTeachers().combine(repository.getAllTeachers()) { subjects, teachers ->
+                ManageSubjectsUiState(subjects, teachers, false)
+            }.collect { _uiState.value = it }
+        }
+    }
+    fun addSubject(subject: Subject, selectedTeacherIds: Set<String>) = viewModelScope.launch {
+        repository.insertSubject(subject)
+        selectedTeacherIds.forEach { teacherId -> repository.assignTeacherToSubject(teacherId, subject.id) }
+    }
+    fun updateSubject(subject: Subject) = viewModelScope.launch { repository.updateSubject(subject) }
+    fun deleteSubject(subject: Subject) = viewModelScope.launch { repository.deleteSubject(subject) }
+}
+
+// --- FILE: app/src/main/java/com/smartschedule/presentation/viewmodel/ManageTeachersViewModel.kt ---
+package com.smartschedule.presentation.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.smartschedule.data.database.entities.Teacher
+import com.smartschedule.domain.repository.TimetableRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class TeachersUiState(
+    val teachers: List<Teacher> = emptyList(),
+    val isLoading: Boolean = true
+)
+
+@HiltViewModel
+class ManageTeachersViewModel @Inject constructor(private val repository: TimetableRepository) : ViewModel() {
+    private val _uiState = MutableStateFlow(TeachersUiState())
+    val uiState = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            repository.getAllTeachers().collect { _uiState.update { state -> state.copy(teachers = it, isLoading = false) } }
+        }
+    }
+    fun addTeacher(teacher: Teacher) = viewModelScope.launch { repository.insertTeacher(teacher) }
+    fun editTeacher(teacher: Teacher) = viewModelScope.launch { repository.updateTeacher(teacher) }
+    fun deleteTeacher(teacher: Teacher) = viewModelScope.launch { repository.deleteTeacher(teacher) }
+}
+
+// --- FILE: app/src/main/java/com/smartschedule/presentation/viewmodel/ManageClassesViewModel.kt ---
+package com.smartschedule.presentation.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.smartschedule.data.database.entities.SchoolClass
+import com.smartschedule.domain.repository.TimetableRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class ClassesUiState(
+    val classes: List<SchoolClass> = emptyList(),
+    val isLoading: Boolean = true
+)
+
+@HiltViewModel
+class ManageClassesViewModel @Inject constructor(private val repository: TimetableRepository) : ViewModel() {
+    private val _uiState = MutableStateFlow(ClassesUiState())
+    val uiState = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            repository.getAllClasses().collect { _uiState.update { state -> state.copy(classes = it, isLoading = false) } }
+        }
+    }
+    fun addClass(schoolClass: SchoolClass) = viewModelScope.launch { repository.insertClass(schoolClass) }
+    fun editClass(schoolClass: SchoolClass) = viewModelScope.launch { repository.updateClass(schoolClass) }
+    fun deleteClass(schoolClass: SchoolClass) = viewModelScope.launch { repository.deleteClass(schoolClass) }
+}
+
+// --- FILE: app/src/main/java/com/smartschedule/presentation/viewmodel/ViewTimetableViewModel.kt ---
+package com.smartschedule.presentation.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.smartschedule.data.database.entities.*
+import com.smartschedule.domain.repository.TimetableRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+enum class FilterType { CLASS, TEACHER, ROOM }
+
+data class ViewTimetableUiState(
+    val isLoading: Boolean = true,
+    val allLessons: List<Lesson> = emptyList(),
+    val allClasses: List<SchoolClass> = emptyList(),
+    val allTeachers: List<Teacher> = emptyList(),
+    val allRooms: List<Room> = emptyList(),
+    val allSubjects: List<Subject> = emptyList(),
+    val selectedFilterType: FilterType = FilterType.CLASS,
+    val selectedFilterId: String? = null,
+    val filteredLessons: List<Lesson> = emptyList()
+)
+
+@HiltViewModel
+class ViewTimetableViewModel @Inject constructor(private val repository: TimetableRepository) : ViewModel() {
+    private val _uiState = MutableStateFlow(ViewTimetableUiState())
+    val uiState = _uiState.asStateFlow()
+
+    init {
+        loadInitialData()
+    }
+
+    private fun loadInitialData() {
+        viewModelScope.launch {
+            combine(
+                repository.getAllLessons(), repository.getAllClasses(), repository.getAllTeachers(),
+                repository.getAllRooms(), repository.getAllSubjects()
+            ) { lessons, classes, teachers, rooms, subjects ->
+                ViewTimetableUiState(
+                    isLoading = false, allLessons = lessons, allClasses = classes,
+                    allTeachers = teachers, allRooms = rooms, allSubjects = subjects,
+                    selectedFilterType = FilterType.CLASS, selectedFilterId = classes.firstOrNull()?.id
+                )
+            }.collect { state ->
+                _uiState.value = state
+                updateFilteredLessons()
+            }
+        }
+    }
+
+    fun onFilterTypeChanged(newType: FilterType) {
+        _uiState.update {
+            val newFilterId = when (newType) {
+                FilterType.CLASS -> it.allClasses.firstOrNull()?.id
+                FilterType.TEACHER -> it.allTeachers.firstOrNull()?.id
+                FilterType.ROOM -> it.allRooms.firstOrNull()?.id
+            }
+            it.copy(selectedFilterType = newType, selectedFilterId = newFilterId)
+        }
+        updateFilteredLessons()
+    }
+
+    fun onFilterIdSelected(id: String) {
+        _uiState.update { it.copy(selectedFilterId = id) }
+        updateFilteredLessons()
+    }
+
+    private fun updateFilteredLessons() {
+        _uiState.update { state ->
+            val filtered = if (state.selectedFilterId == null) emptyList() else {
+                state.allLessons.filter { lesson ->
+                    when (state.selectedFilterType) {
+                        FilterType.CLASS -> lesson.classId == state.selectedFilterId
+                        FilterType.TEACHER -> lesson.teacherId == state.selectedFilterId
+                        FilterType.ROOM -> lesson.roomId == state.selectedFilterId
+                    }
+                }
+            }
+            state.copy(filteredLessons = filtered)
+        }
+    }
+}
+
+// =================================================================================================
+// --- PRESENTATION LAYER: UI SCREENS & COMPONENTS ---
+// =================================================================================================
+
+// --- FILE: app/src/main/java/com/smartschedule/presentation/ui/screens/MainScreen.kt ---
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.smartschedule.presentation.viewmodel.MainViewModel
+
+@Composable
+fun MainScreen(navController: NavController, viewModel: MainViewModel = hiltViewModel()) {
+    val uiState by viewModel.uiState.collectAsState()
+    
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        Text("SmartSchedule", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        if (uiState.isLoading) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item { ActionCard("عرض الجدول", "عرض الجدول الحالي", Icons.Default.CalendarToday) { navController.navigate("view_timetable") } }
+                item { ActionCard("إنشاء جدول جديد", "بالذكاء الاصطناعي", Icons.Default.AutoAwesome) { navController.navigate("generate") } }
+                item { ActionCard("إدارة البيانات", "المدرسين، المواد، الفصول", Icons.Default.Storage) { navController.navigate("manage") } }
+                item { ActionCard("التقارير", "تصدير وإحصائيات", Icons.Default.Analytics) { /* navController.navigate("reports") */ } }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ActionCard(title: String, subtitle: String, icon: ImageVector, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().height(150.dp)) {
+        Column(Modifier.padding(16.dp).fillMaxHeight(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(icon, contentDescription = title, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+// --- FILE: app/src/main/java/com/smartschedule/presentation/ui/screens/ManageDataScreen.kt ---
+// This is the new hub screen for data management.
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ManageDataScreen(navController: NavController) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("إدارة البيانات") },
+                navigationIcon = { IconButton(onClick = { navController.navigateUp() }) { Icon(Icons.Default.ArrowBack, "Back") } }
+            )
+        }
+    ) { padding ->
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.padding(padding).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item { ActionCard("المواد الدراسية", "إدارة المواد والمقررات", Icons.Default.Book) { navController.navigate("manage_subjects") } }
+            item { ActionCard("المدرسون", "إدارة المدرسين وبياناتهم", Icons.Default.Person) { navController.navigate("manage_teachers") } }
+            item { ActionCard("الفصول الدراسية", "إدارة الفصول والطلاب", Icons.Default.School) { navController.navigate("manage_classes") } }
+            item { ActionCard("القاعات", "إدارة القاعات والمختبرات", Icons.Default.MeetingRoom) { /* navController.navigate("manage_rooms") */ } }
+        }
+    }
+}
+
+// --- FILE: app/src/main/java/com/smartschedule/presentation/ui/screens/ManageSubjectsScreen.kt ---
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.smartschedule.data.database.entities.Subject
+import com.smartschedule.data.database.entities.Teacher
+import com.smartschedule.presentation.viewmodel.ManageSubjectsViewModel
+import com.smartschedule.data.database.entities.SubjectWithTeachers
+
+// ... UI code for ManageSubjectsScreen, SubjectCard, and AddSubjectDialog with teacher linking ...
+// This code is extensive and has been provided in previous turns. It is assumed to be the version
+// with the LazyColumn in the dialog for selecting teachers.
+
+// --- FILE: app/src/main/java/com/smartschedule/presentation/ui/screens/ManageTeachersScreen.kt ---
+// This is the improved version from Code 2.
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.smartschedule.data.database.entities.Teacher
+import com.smartschedule.presentation.viewmodel.ManageTeachersViewModel
+
+// ... Full code for the improved ManageTeachersScreen, TeacherCard, and AddTeacherDialog from Code 2 ...
+
+// --- FILE: app/src/main/java/com/smartschedule/presentation/ui/screens/ManageClassesScreen.kt ---
+// This is the improved version from Code 2.
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.smartschedule.data.database.entities.SchoolClass
+import com.smartschedule.presentation.viewmodel.ManageClassesViewModel
+
+// ... Full code for the improved ManageClassesScreen, ClassCard, and AddClassDialog from Code 2 ...
+
+// --- FILE: app/src/main/java/com/smartschedule/presentation/ui/screens/GenerateTimetableScreen.kt ---
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.smartschedule.presentation.viewmodel.GenerateViewModel
+
+// ... Full code for GenerateTimetableScreen as provided in previous turns ...
+
+// --- FILE: app/src/main/java/com/smartschedule/presentation/ui/screens/ViewTimetableScreen.kt ---
+// This is the new, professional, and interactive version.
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.smartschedule.data.database.entities.*
+import com.smartschedule.presentation.viewmodel.FilterType
+import com.smartschedule.presentation.viewmodel.ViewTimetableViewModel
+
+// ... Full code for the professional ViewTimetableScreen, FilterControls, TimetableGrid, and LessonCell ...
+
+// =================================================================================================
+// --- PRESENTATION LAYER: NAVIGATION ---
+// =================================================================================================
+
+// --- FILE: app/src/main/java/com/smartschedule/presentation/navigation/AppNavigation.kt ---
+package com.smartschedule.presentation.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.smartschedule.presentation.ui.screens.*
+
+@Composable
+fun AppNavigation() {
+    val navController = rememberNavController()
+    NavHost(navController = navController, startDestination = "main") {
+        composable("main") { MainScreen(navController = navController) }
+        composable("generate") { GenerateTimetableScreen(navController = navController) }
+        composable("manage") { ManageDataScreen(navController = navController) }
+        composable("manage_subjects") { ManageSubjectsScreen(navController = navController) }
+        composable("manage_teachers") { ManageTeachersScreen(navController = navController) }
+        composable("manage_classes") { ManageClassesScreen(navController = navController) }
+        composable("view_timetable") { ViewTimetableScreen(navController = navController) }
+    }
+}
+
+// =================================================================================================
+// --- FILE: app/src/main/java/com/smartschedule/MainActivity.kt ---
+// =================================================================================================
+package com.smartschedule
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
+import com.smartschedule.presentation.navigation.AppNavigation
+import com.smartschedule.ui.theme.SmartScheduleTheme
+import dagger.hilt.android.AndroidEntryPoint
+
+@AndroidEntryPoint
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            SmartScheduleTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    AppNavigation()
+                }
+            }
+        }
+    }
+}
+
+1. MainScreen.kt - الشاشة الرئيسية الكاملة
+
+```kotlin
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.smartschedule.presentation.viewmodel.MainViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MainScreen(
+    navController: NavController,
+    viewModel: MainViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+    ) {
+        // Header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "SmartSchedule",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold
+            )
+            
+            IconButton(onClick = { /* navController.navigate("settings") */ }) {
+                Icon(Icons.Default.Settings, contentDescription = "الإعدادات")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        if (uiState.isLoading) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        } else {
+            // عرض قائمة الإحصائيات
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(vertical = 16.dp)
+            ) {
+                item {
+                    StatsCard(
+                        title = "الفصول الدراسية",
+                        value = uiState.totalClasses.toString(),
+                        icon = Icons.Default.School,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                item {
+                    StatsCard(
+                        title = "المدرسون",
+                        value = uiState.totalTeachers.toString(),
+                        icon = Icons.Default.Person,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+                item {
+                    StatsCard(
+                        title = "المواد الدراسية",
+                        value = uiState.totalSubjects.toString(),
+                        icon = Icons.Default.Book,
+                        color = MaterialTheme.colorScheme.tertiary
+                    )
+                }
+            }
+            
+            // الأجراءات الرئيسية
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    ActionCard(
+                        title = "عرض الجدول",
+                        subtitle = "عرض الجدول الحالي",
+                        icon = Icons.Default.CalendarToday,
+                        onClick = { navController.navigate("view_timetable") }
+                    )
+                }
+                item {
+                    ActionCard(
+                        title = "إنشاء جدول جديد",
+                        subtitle = "إنشاء جدول بالذكاء الاصطناعي",
+                        icon = Icons.Default.AutoAwesome,
+                        onClick = { navController.navigate("generate") }
+                    )
+                }
+                item {
+                    ActionCard(
+                        title = "إدارة البيانات",
+                        subtitle = "المدرسين، المواد، والفصول",
+                        icon = Icons.Default.ManageAccounts,
+                        onClick = { navController.navigate("manage") }
+                    )
+                }
+                item {
+                    ActionCard(
+                        title = "التقارير",
+                        subtitle = "تصدير وإحصائيات",
+                        icon = Icons.Default.Analytics,
+                        onClick = { /* navController.navigate("reports") */ }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StatsCard(
+    title: String,
+    value: String,
+    icon: ImageVector,
+    color: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.width(160.dp),
+        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.1f))
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = color,
+                modifier = Modifier.size(32.dp)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = value,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = color
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ActionCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                modifier = Modifier.size(48.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+```
+
+2. ManageDataScreen.kt - شاشة محور الإدارة
+
+```kotlin
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ManageDataScreen(navController: NavController) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("إدارة البيانات") },
+                navigationIcon = {
+                    IconButton(onClick = { navController.navigateUp() }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "رجوع")
+                    }
+                }
+            )
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .padding(paddingValues)
+                .padding(16.dp)
+                .fillMaxSize()
+        ) {
+            Text(
+                text = "إدارة البيانات الأساسية",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 24.dp)
+            )
+            
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    ActionCard(
+                        title = "المواد الدراسية",
+                        subtitle = "إدارة المواد والمقررات",
+                        icon = Icons.Default.Book,
+                        onClick = { navController.navigate("manage_subjects") }
+                    )
+                }
+                item {
+                    ActionCard(
+                        title = "المدرسون",
+                        subtitle = "إدارة المدرسين والمواعيد",
+                        icon = Icons.Default.Person,
+                        onClick = { navController.navigate("manage_teachers") }
+                    )
+                }
+                item {
+                    ActionCard(
+                        title = "الفصول الدراسية", 
+                        subtitle = "إدارة الفصول والطلاب",
+                        icon = Icons.Default.School,
+                        onClick = { navController.navigate("manage_classes") }
+                    )
+                }
+                item {
+                    ActionCard(
+                        title = "القاعات",
+                        subtitle = "إدارة القاعات والمختبرات", 
+                        icon = Icons.Default.MeetingRoom,
+                        onClick = { /* TODO */ }
+                    )
+                }
+            }
+        }
+    }
+}
+```
+
+3. ManageTeachersScreen.kt - إدارة المدرسين الكاملة
+
+```kotlin
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.smartschedule.data.database.entities.Teacher
+import com.smartschedule.presentation.viewmodel.ManageTeachersViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ManageTeachersScreen(
+    navController: NavController,
+    viewModel: ManageTeachersViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    var showAddDialog by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("إدارة المدرسين") },
+                navigationIcon = {
+                    IconButton(onClick = { navController.navigateUp() }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "رجوع")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showAddDialog = true }) {
+                        Icon(Icons.Default.Add, contentDescription = "إضافة مدرس جديد")
+                    }
+                }
+            )
+        }
+    ) { paddingValues ->
+        Box(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
+            if (uiState.isLoading) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            } else if (uiState.teachers.isEmpty()) {
+                EmptyStateCard(
+                    title = "لا يوجد مدرسون",
+                    subtitle = "انقر على + لإضافة مدرس جديد",
+                    icon = Icons.Default.Person,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(uiState.teachers) { teacher ->
+                        TeacherCard(
+                            teacher = teacher,
+                            onEdit = { /* TODO */ },
+                            onDelete = { viewModel.deleteTeacher(it) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAddDialog) {
+        AddTeacherDialog(
+            onDismiss = { showAddDialog = false },
+            onAdd = { teacher ->
+                viewModel.addTeacher(teacher)
+                showAddDialog = false
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TeacherCard(
+    teacher: Teacher,
+    onEdit: (Teacher) -> Unit,
+    onDelete: (Teacher) -> Unit
+) {
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "${teacher.firstName} ${teacher.lastName}",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "البريد: ${teacher.email}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "الهاتف: ${teacher.phone}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "الحد الأقصى للساعات: ${teacher.maxHoursPerWeek}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                
+                Icon(
+                    Icons.Default.Person,
+                    contentDescription = null,
+                    modifier = Modifier.size(32.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            Row(
+                horizontalArrangement = Arrangement.End,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                TextButton(onClick = { onEdit(teacher) }) {
+                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("تعديل")
+                }
+                
+                TextButton(
+                    onClick = { showDeleteDialog = true },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("حذف")
+                }
+            }
+        }
+    }
+    
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("تأكيد الحذف") },
+            text = { Text("هل أنت متأكد من حذف المدرس \"${teacher.firstName} ${teacher.lastName}\"؟") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDelete(teacher)
+                        showDeleteDialog = false
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("حذف")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text("إلغاء")
+                }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddTeacherDialog(
+    onDismiss: () -> Unit,
+    onAdd: (Teacher) -> Unit
+) {
+    var firstName by remember { mutableStateOf("") }
+    var lastName by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var maxHours by remember { mutableStateOf("20") }
+    
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("إضافة مدرس جديد") },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                OutlinedTextField(
+                    value = firstName,
+                    onValueChange = { firstName = it },
+                    label = { Text("الاسم الأول") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                OutlinedTextField(
+                    value = lastName,
+                    onValueChange = { lastName = it },
+                    label = { Text("اسم العائلة") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text("البريد الإلكتروني") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    label = { Text("رقم الهاتف") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                OutlinedTextField(
+                    value = maxHours,
+                    onValueChange = { maxHours = it },
+                    label = { Text("الحد الأقصى للساعات أسبوعياً") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (firstName.isNotBlank() && lastName.isNotBlank()) {
+                        val teacher = Teacher(
+                            firstName = firstName.trim(),
+                            lastName = lastName.trim(),
+                            email = email.trim(),
+                            phone = phone.trim(),
+                            maxHoursPerWeek = maxHours.toIntOrNull() ?: 20,
+                            availableTimeSlots = emptyList(),
+                            subjects = emptyList()
+                        )
+                        onAdd(teacher)
+                    }
+                },
+                enabled = firstName.isNotBlank() && lastName.isNotBlank()
+            ) {
+                Text("إضافة")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("إلغاء")
+            }
+        }
+    )
+}
+
+@Composable
+fun EmptyStateCard(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.padding(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                modifier = Modifier.size(64.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+```
+
+📁 الملف 1: ManageSubjectsScreen.kt - إدارة المواد مع ربط المدرسين
+
+```kotlin
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.smartschedule.data.database.entities.Subject
+import com.smartschedule.data.database.entities.SubjectWithTeachers
+import com.smartschedule.data.database.entities.Teacher
+import com.smartschedule.presentation.viewmodel.ManageSubjectsViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ManageSubjectsScreen(
+    navController: NavController,
+    viewModel: ManageSubjectsViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    var showAddDialog by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("إدارة المواد الدراسية") },
+                navigationIcon = {
+                    IconButton(onClick = { navController.navigateUp() }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "رجوع")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showAddDialog = true }) {
+                        Icon(Icons.Default.Add, contentDescription = "إضافة مادة جديدة")
+                    }
+                }
+            )
+        }
+    ) { paddingValues ->
+        Box(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
+            if (uiState.isLoading) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            } else if (uiState.subjectsWithTeachers.isEmpty()) {
+                EmptyStateCard(
+                    title = "لا توجد مواد دراسية",
+                    subtitle = "انقر على + لإضافة مادة جديدة",
+                    icon = Icons.Default.School,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(uiState.subjectsWithTeachers) { subjectWithTeachers ->
+                        SubjectCard(
+                            subjectWithTeachers = subjectWithTeachers,
+                            onEdit = { /* TODO: Implement edit */ },
+                            onDelete = { viewModel.deleteSubject(it) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAddDialog) {
+        AddSubjectDialog(
+            allTeachers = uiState.allTeachers,
+            onDismiss = { showAddDialog = false },
+            onAdd = { subject, teacherIds ->
+                viewModel.addSubject(subject, teacherIds)
+                showAddDialog = false
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SubjectCard(
+    subjectWithTeachers: SubjectWithTeachers,
+    onEdit: (Subject) -> Unit,
+    onDelete: (Subject) -> Unit
+) {
+    val subject = subjectWithTeachers.subject
+    val teachers = subjectWithTeachers.teachers
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = subject.name,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "الرمز: ${subject.shortName}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "الساعات المعتمدة: ${subject.credits}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "القسم: ${subject.department}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    
+                    // عرض المدرسين المرتبطين
+                    if (teachers.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "المدرسون: ${teachers.joinToString { "${it.firstName} ${it.lastName}" }}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                
+                // مؤشر اللون
+                Card(
+                    modifier = Modifier.size(24.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color(android.graphics.Color.parseColor(subject.color))
+                    )
+                ) {}
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            Row(
+                horizontalArrangement = Arrangement.End,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                TextButton(onClick = { onEdit(subject) }) {
+                    Icon(
+                        Icons.Default.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("تعديل")
+                }
+                
+                TextButton(
+                    onClick = { showDeleteDialog = true },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("حذف")
+                }
+            }
+        }
+    }
+    
+    // Dialog تأكيد الحذف
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("تأكيد الحذف") },
+            text = { Text("هل أنت متأكد من حذف المادة \"${subject.name}\"؟") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDelete(subject)
+                        showDeleteDialog = false
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("حذف")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text("إلغاء")
+                }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddSubjectDialog(
+    allTeachers: List<Teacher>,
+    onDismiss: () -> Unit,
+    onAdd: (Subject, Set<String>) -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var shortName by remember { mutableStateOf("") }
+    var credits by remember { mutableStateOf("") }
+    var department by remember { mutableStateOf("") }
+    var selectedColor by remember { mutableStateOf("#2196F3") }
+    val selectedTeacherIds = remember { mutableStateOf(setOf<String>()) }
+    
+    val colors = listOf(
+        "#2196F3", "#4CAF50", "#FF9800", "#F44336", 
+        "#9C27B0", "#00BCD4", "#FFEB3B", "#607D8B"
+    )
+    
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("إضافة مادة دراسية جديدة") },
+        text = {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("اسم المادة") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                
+                item {
+                    OutlinedTextField(
+                        value = shortName,
+                        onValueChange = { shortName = it },
+                        label = { Text("الرمز المختصر") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                
+                item {
+                    OutlinedTextField(
+                        value = credits,
+                        onValueChange = { credits = it },
+                        label = { Text("عدد الساعات المعتمدة") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                
+                item {
+                    OutlinedTextField(
+                        value = department,
+                        onValueChange = { department = it },
+                        label = { Text("القسم") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                
+                item {
+                    Text("لون المادة:", style = MaterialTheme.typography.bodyMedium)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        colors.forEach { color ->
+                            Card(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clickable { selectedColor = color },
+                                colors = CardDefaults.cardColors(
+                                    containerColor = Color(android.graphics.Color.parseColor(color))
+                                )
+                            ) {
+                                if (color == selectedColor) {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Check,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                            tint = Color.White
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                item { 
+                    Spacer(modifier = Modifier.height(16.dp)) 
+                }
+                
+                item { 
+                    Text("اختر المدرسين لهذه المادة:", fontWeight = FontWeight.Bold) 
+                }
+                
+                items(allTeachers) { teacher ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                val currentSelection = selectedTeacherIds.value.toMutableSet()
+                                if (teacher.id in currentSelection) {
+                                    currentSelection.remove(teacher.id)
+                                } else {
+                                    currentSelection.add(teacher.id)
+                                }
+                                selectedTeacherIds.value = currentSelection
+                            }
+                    ) {
+                        Checkbox(
+                            checked = teacher.id in selectedTeacherIds.value,
+                            onCheckedChange = null // التحكم من خلال Row clickable
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("${teacher.firstName} ${teacher.lastName}")
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (name.isNotBlank() && shortName.isNotBlank() && credits.isNotBlank()) {
+                        val subject = Subject(
+                            name = name.trim(),
+                            shortName = shortName.trim().uppercase(),
+                            credits = credits.toIntOrNull() ?: 1,
+                            department = department.trim(),
+                            color = selectedColor
+                        )
+                        onAdd(subject, selectedTeacherIds.value)
+                    }
+                },
+                enabled = name.isNotBlank() && shortName.isNotBlank() && credits.isNotBlank()
+            ) {
+                Text("إضافة")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("إلغاء")
+            }
+        }
+    )
+}
+```
+
+📁 الملف 2: ManageClassesScreen.kt - إدارة الفصول الدراسية
+
+```kotlin
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.smartschedule.data.database.entities.SchoolClass
+import com.smartschedule.presentation.viewmodel.ManageClassesViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ManageClassesScreen(
+    navController: NavController,
+    viewModel: ManageClassesViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    var showAddDialog by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("إدارة الفصول الدراسية") },
+                navigationIcon = {
+                    IconButton(onClick = { navController.navigateUp() }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "رجوع")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showAddDialog = true }) {
+                        Icon(Icons.Default.Add, contentDescription = "إضافة فصل جديد")
+                    }
+                }
+            )
+        }
+    ) { paddingValues ->
+        Box(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
+            if (uiState.isLoading) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            } else if (uiState.classes.isEmpty()) {
+                EmptyStateCard(
+                    title = "لا توجد فصول دراسية",
+                    subtitle = "انقر على + لإضافة فصل جديد",
+                    icon = Icons.Default.School,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(uiState.classes) { schoolClass ->
+                        ClassCard(
+                            schoolClass = schoolClass,
+                            onEdit = { /* TODO */ },
+                            onDelete = { viewModel.deleteClass(it) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAddDialog) {
+        AddClassDialog(
+            onDismiss = { showAddDialog = false },
+            onAdd = { schoolClass ->
+                viewModel.addClass(schoolClass)
+                showAddDialog = false
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ClassCard(
+    schoolClass: SchoolClass,
+    onEdit: (SchoolClass) -> Unit,
+    onDelete: (SchoolClass) -> Unit
+) {
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = schoolClass.name,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "الصف: ${schoolClass.grade} - القسم: ${schoolClass.section}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "عدد الطلاب: ${schoolClass.studentsCount}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "العام الدراسي: ${schoolClass.academicYear}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                
+                Icon(
+                    Icons.Default.School,
+                    contentDescription = null,
+                    modifier = Modifier.size(32.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            Row(
+                horizontalArrangement = Arrangement.End,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                TextButton(onClick = { onEdit(schoolClass) }) {
+                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("تعديل")
+                }
+                
+                TextButton(
+                    onClick = { showDeleteDialog = true },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("حذف")
+                }
+            }
+        }
+    }
+    
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("تأكيد الحذف") },
+            text = { Text("هل أنت متأكد من حذف الفصل \"${schoolClass.name}\"؟") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDelete(schoolClass)
+                        showDeleteDialog = false
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("حذف")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text("إلغاء")
+                }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddClassDialog(
+    onDismiss: () -> Unit,
+    onAdd: (SchoolClass) -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var grade by remember { mutableStateOf("") }
+    var section by remember { mutableStateOf("") }
+    var studentsCount by remember { mutableStateOf("") }
+    var academicYear by remember { mutableStateOf("2024-2025") }
+    
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("إضافة فصل جديد") },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("اسم الفصل") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                OutlinedTextField(
+                    value = grade,
+                    onValueChange = { grade = it },
+                    label = { Text("الصف الدراسي") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                OutlinedTextField(
+                    value = section,
+                    onValueChange = { section = it },
+                    label = { Text("القسم") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                OutlinedTextField(
+                    value = studentsCount,
+                    onValueChange = { studentsCount = it },
+                    label = { Text("عدد الطلاب") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                OutlinedTextField(
+                    value = academicYear,
+                    onValueChange = { academicYear = it },
+                    label = { Text("العام الدراسي") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (name.isNotBlank() && grade.isNotBlank() && studentsCount.isNotBlank()) {
+                        val schoolClass = SchoolClass(
+                            name = name.trim(),
+                            grade = grade.toIntOrNull() ?: 1,
+                            section = section.trim(),
+                            studentsCount = studentsCount.toIntOrNull() ?: 30,
+                            academicYear = academicYear.trim()
+                        )
+                        onAdd(schoolClass)
+                    }
+                },
+                enabled = name.isNotBlank() && grade.isNotBlank() && studentsCount.isNotBlank()
+            ) {
+                Text("إضافة")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("إلغاء")
+            }
+        }
+    )
+}
+```
+
+📁 الملف 3: GenerateTimetableScreen.kt - إنشاء الجدول مع progress animation
+
+```kotlin
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.smartschedule.presentation.viewmodel.GenerateViewModel
+import com.smartschedule.utils.algorithms.GenerationProgress
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GenerateTimetableScreen(
+    navController: NavController,
+    viewModel: GenerateViewModel = hiltViewModel()
+) {
+    val progress by viewModel.progress.collectAsState()
+    val isGenerating by viewModel.isGenerating.collectAsState()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("إنشاء جدول جديد") },
+                navigationIcon = {
+                    IconButton(onClick = { navController.navigateUp() }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "رجوع")
+                    }
+                }
+            )
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .padding(paddingValues)
+                .padding(16.dp)
+                .fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            if (isGenerating) {
+                // عرض تقدم العملية
+                GeneratingProgress(progress = progress)
+            } else {
+                // شاشة البدء
+                ReadyToGenerate(
+                    onGenerateClicked = { viewModel.startGeneration() }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun GeneratingProgress(progress: GenerationProgress) {
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress.currentGeneration.toFloat() / progress.maxGenerations.toFloat(),
+        label = "Progress Animation"
+    )
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "جاري إنشاء الجدول...",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            // شريط التقدم
+            LinearProgressIndicator(
+                progress = animatedProgress,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(16.dp)
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = "الجيل ${progress.currentGeneration} من ${progress.maxGenerations}",
+                style = MaterialTheme.typography.bodyMedium
+            )
+
+            Text(
+                text = "جودة الجدول: ${"%.2f".format(progress.bestFitness * 100)}%",
+                style = MaterialTheme.typography.bodyMedium
+            )
+
+            Text(
+                text = progress.currentStep,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            if (progress.isCompleted) {
+                Text(
+                    text = "اكتمل إنشاء الجدول!",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ReadyToGenerate(onGenerateClicked: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "جاهز لإنشاء الجدول",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = "سيقوم الذكاء الاصطناعي بإنشاء جدول مدرسي متكامل بناءً على البيانات المدخلة.",
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            Button(
+                onClick = onGenerateClicked,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary
+                )
+            ) {
+                Text(
+                    text = "بدء الإنشاء",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontSize = 18.sp
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = "ملاحظة: العملية قد تستغرق بضع دقائق",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+```
+
+📁 الملف 4: ViewTimetableScreen.kt - عرض الجدول (النسخة المتقدمة)
+
+```kotlin
+package com.smartschedule.presentation.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import com.smartschedule.data.database.entities.Lesson
+import com.smartschedule.presentation.viewmodel.FilterType
+import com.smartschedule.presentation.viewmodel.ViewTimetableViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ViewTimetableScreen(
+    navController: NavController,
+    viewModel: ViewTimetableViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("عرض الجدول الدراسي") },
+                navigationIcon = {
+                    IconButton(onClick = { navController.navigateUp() }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "رجوع")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { /* TODO: تصدير الجدول */ }) {
+                        Icon(Icons.Default.Share, contentDescription = "تصدير")
+                    }
+                    IconButton(onClick = { /* TODO: طباعة الجدول */ }) {
+                        Icon(Icons.Default.Print, contentDescription = "طباعة")
+                    }
+                }
+            )
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .padding(paddingValues)
+                .fillMaxSize()
+        ) {
+            // عناصر التحكم في التصفية
+            FilterControls(
+                filterType = uiState.selectedFilterType,
+                filterId = uiState.selectedFilterId,
+                classes = uiState.allClasses,
+                teachers = uiState.allTeachers,
+                rooms = uiState.allRooms,
+                onFilterTypeChanged = viewModel::onFilterTypeChanged,
+                onFilterIdSelected = viewModel::onFilterIdSelected
+            )
+
+            // عرض الجدول
+            if (uiState.isLoading) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            } else if (uiState.filteredLessons.isEmpty()) {
+                EmptyTimetableState()
+            } else {
+                TimetableGrid(
+                    lessons = uiState.filteredLessons,
+                    subjects = uiState.allSubjects,
+                    teachers = uiState.allTeachers,
+                    classes = uiState.allClasses,
+                    rooms = uiState.allRooms
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun FilterControls(
+    filterType: FilterType,
+    filterId: String?,
+    classes: List<com.smartschedule.data.database.entities.SchoolClass>,
+    teachers: List<com.smartschedule.data.database.entities.Teacher>,
+    rooms: List<com.smartschedule.data.database.entities.Room>,
+    onFilterTypeChanged: (FilterType) -> Unit,
+    onFilterIdSelected: (String) -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "تصفية العرض:",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // أزرار نوع التصفية
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                FilterChip(
+                    selected = filterType == FilterType.CLASS,
+                    onClick = { onFilterTypeChanged(FilterType.CLASS) },
+                    label = { Text("حسب الفصل") }
+                )
+                FilterChip(
+                    selected = filterType == FilterType.TEACHER,
+                    onClick = { onFilterTypeChanged(FilterType.TEACHER) },
+                    label = { Text("حسب المدرس") }
+                )
+                FilterChip(
+                    selected = filterType == FilterType.ROOM,
+                    onClick = { onFilterTypeChanged(FilterType.ROOM) },
+                    label = { Text("حسب القاعة") }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // قائمة العناصر للتصفية
+            val items = when (filterType) {
+                FilterType.CLASS -> classes
+                FilterType.TEACHER -> teachers
+                FilterType.ROOM -> rooms
+            }
+
+            LazyColumn(
+                modifier = Modifier.height(150.dp)
+            ) {
+                items(items) { item ->
+                    val itemName = when (filterType) {
+                        FilterType.CLASS -> (item as com.smartschedule.data.database.entities.SchoolClass).name
+                        FilterType.TEACHER -> (item as com.smartschedule.data.database.entities.Teacher).firstName + " " + item.lastName
+                        FilterType.ROOM -> (item as com.smartschedule.data.database.entities.Room).name
+                    }
+                    val itemId = when (filterType) {
+                        FilterType.CLASS -> (item as com.smartschedule.data.database.entities.SchoolClass).id
+                        FilterType.TEACHER -> (item as com.smartschedule.data.database.entities.Teacher).id
+                        FilterType.ROOM -> (item as com.smartschedule.data.database.entities.Room).id
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onFilterIdSelected(itemId) }
+                            .padding(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = filterId == itemId,
+                            onClick = { onFilterIdSelected(itemId) }
+                        )
+                        Text(text = itemName, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TimetableGrid(
+    lessons: List<Lesson>,
+    subjects: List<com.smartschedule.data.database.entities.Subject>,
+    teachers: List<com.smartschedule.data.database.entities.Teacher>,
+    classes: List<com.smartschedule.data.database.entities.SchoolClass>,
+    rooms: List<com.smartschedule.data.database.entities.Room>
+) {
+    val days = listOf("الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة")
+    val periods = (1..8).toList()
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+    ) {
+        // رأس الجدول (الأيام)
+        item {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                // الخلية الفارغة في الزاوية
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .border(1.dp, Color.Gray)
+                        .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "الحصص",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                days.forEach { day ->
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .border(1.dp, Color.Gray)
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = day,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+
+        // صفوف الجدول (الحصص)
+        items(periods) { period ->
+            Row(modifier = Modifier.fillMaxWidth()) {
+                // عمود رقم الحصة
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(80.dp)
+                        .border(1.dp, Color.Gray)
+                        .background(MaterialTheme.colorScheme.secondaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "الحصة $period",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                // خلايا الجدول لكل يوم
+                days.forEachIndexed { dayIndex, _ ->
+                    val dayNumber = dayIndex + 1
+                    val lessonForCell = lessons.find { lesson ->
+                        lesson.dayOfWeek == dayNumber && lesson.period == period
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(80.dp)
+                            .border(1.dp, Color.Gray)
+                            .background(Color.White),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (lessonForCell != null) {
+                            LessonCell(
+                                lesson = lessonForCell,
+                                subjects = subjects,
+                                teachers = teachers,
+                                classes = classes,
+                                rooms = rooms
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LessonCell(
+    lesson: Lesson,
+    subjects: List<com.smartschedule.data.database.entities.Subject>,
+    teachers: List<com.smartschedule.data.database.entities.Teacher>,
+    classes: List<com.smartschedule.data.database.entities.SchoolClass>,
+    rooms: List<com.smartschedule.data.database.entities.Room>
+) {
+    val subject = subjects.find { it.id == lesson.subjectId }
+    val teacher = teachers.find { it.id == lesson.teacherId }
+    val schoolClass = classes.find { it.id == lesson.classId }
+    val room = rooms.find { it.id == lesson.roomId }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = subject?.name ?: "Unknown",
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = teacher?.let { "${it.firstName} ${it.lastName}" } ?: "Unknown",
+            fontSize = 10.sp,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = room?.name ?: "Unknown",
+            fontSize = 10.sp,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+fun EmptyTimetableState() {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                Icons.Default.Schedule,
+                contentDescription = null,
+                modifier = Modifier.size(64.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = "لا توجد بيانات للعرض",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = "قم بإنشاء جدول جديد أو غير عوامل التصفية",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+```
